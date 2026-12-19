@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChainGAN · Low-light comparison</title>
+<style>
+*{box-sizing:border-box}
+:root{--green:#0d6456;--ink:#193b36;--rule:#d6ded8}
+body{max-width:1030px;width:91%;margin:auto;color:var(--ink);background:#fcfbf7;font:16px/1.55 system-ui,sans-serif}
+header,.controls,.labels,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{padding:19px 0;border-bottom:1px solid var(--rule);font-size:14px}
+footer{border-top:1px solid var(--rule);border-bottom:0;flex-wrap:wrap;margin:35px 0}
+a{color:var(--green);text-underline-offset:4px}
+h1{font:normal clamp(36px,5vw,60px)/1.15 Georgia,serif;letter-spacing:-.04em;margin:32px 0 10px}
+p{margin:0 0 25px;color:#435855;max-width:74ch}
+section{display:grid;grid-template-columns:1.25fr 1fr;gap:5%;align-items:start}
+select,button{font:inherit;color:var(--ink);cursor:pointer;background:white;border:1px solid #bfcfc6;border-radius:7px;padding:9px}
+select{width:100%;margin-top:4px;font-weight:550;font-size:15px}
+.controls label{flex:1;min-width:0;font-size:13px}
+.view{width:100%;aspect-ratio:1;position:relative;overflow:hidden;touch-action:pan-y;cursor:ew-resize;margin:14px 0;border-radius:9px;background:#ddd}
+.tile{background:url(figure-2.jpg) no-repeat;display:block;aspect-ratio:1;border-radius:4px}
+.view .tile{position:absolute;inset:0}
+#left{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#handle{height:100%;left:var(--x);position:absolute;width:2px;background:white;box-shadow:0 0 2px #222;pointer-events:none}
+#handle::after{content:'↔';position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);font:bold 22px/38px system-ui;text-align:center;color:#19443a;width:38px;height:38px;border-radius:50%;background:white}
+input{width:100%;margin:0;accent-color:var(--green)}
+h2{font:normal 27px/1.2 Georgia,serif;letter-spacing:-.02em;margin:0}
+nav button{font:600 18px/1 system-ui;padding:8px 12px}
+#tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:18px 0 26px}
+#tiles button{border:2px solid transparent;background:none;font-size:12px;padding:3px;text-align:center}
+#tiles button[aria-pressed=true],button:hover{border-color:var(--green)}
+#tiles span{margin-bottom:5px}
+#compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+figure{margin:0}
+figcaption,.labels{font-size:13px;color:#435855}
+figcaption{padding-top:4px}
+#hint{font-size:15px;min-height:48px;margin:12px 0}
+aside>small{display:block;margin-top:20px;color:#536860}
+@media(max-width:780px){section{grid-template-columns:1fr;gap:28px}main{max-width:520px;margin:auto}.view{max-height:80vw;max-width:80vw;margin-inline:auto}h1{margin-top:20px}header{font-size:12px}#tiles{gap:3px}#tiles button{font-size:11px}#compare{gap:6px}.controls{gap:7px}select{font-size:14px;padding:6px}}
+</style></head>
+<body><header><a href="https://mikelmh025.github.io/Minghao-web-page/">Minghao Liu</a><span>ICPR 2022 &nbsp; / &nbsp; Figure 2</span></header>
+<main>
+<h1>ChainGAN in low light</h1>
+<p>Drag the divider to compare two views of the same scene. Check the reference to see which details survive the change in brightness.</p>
+<section>
+<div>
+<div class="controls"><label>Left<select id="a"></select></label><label>Right<select id="b"></select></label></div>
+<div class="view" id="view" role="img"><span class="tile" id="right"></span><span class="tile" id="left"></span><div id="handle"></div></div>
+<input type="range" aria-label="Share of left image" id="split" value="42" min="0" max="100">
+<div class="labels"><span id="labelA"></span><span id="labelB"></span></div>
+</div>
+<aside>
+<nav aria-label="Scenes"><button id="prev" aria-label="Previous scene">←</button><h2 id="scene" aria-live="polite"></h2><button id="next" aria-label="Next scene">→</button></nav>
+<div id="tiles"></div>
+<h2>Compare with the target</h2>
+<p id="hint"></p>
+<div id="compare"></div>
+<small>These are enlarged panels from the published figure. Each panel is about 180 pixels wide. The viewer runs locally and does not run the model.</small>
+</aside>
+</section>
+</main>
+<footer><a href="figure-2.jpg">View the full figure</a><a href="https://ieeexplore.ieee.org/document/9956704">Read the paper ↗</a><a href="https://github.com/mikelmh025/ICPR22_ChianGAN">Project files ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+const labels=['Input','ChainGAN','CycleGAN','RetinexNet','Gamma correction','LIME','Target'];
+const names=['Bicycles','Climber','Shelf','Table','Hillside','Market','Alley','Interior'];
+const hints=['Look at the yellow bicycle frame and the spokes in shadow.','Compare the holes in the climbing wall and the color of the rails.','Check the texture of the white wall and the edges of the figure.','Compare reflections on the table with the shadows behind it.','Follow the grass and the boundary between the clouds and the hill.','Compare the shadows beneath the umbrellas.','Examine the stonework and the colors of the signs.','Compare the light from the windows and the pattern on the balcony.'];
+// Panel offsets measured in the original 1311 by 1522 figure.
+const xs=[6,193,380,567,754,941,1128],ys=[37,224,411,598,781,964,1151,1335];
+let row=0;
+function tile(node,col,r) {
+  const width=178,height=178;
+  node.style.backgroundSize=(1311/width*100)+'% '+(1522/height*100)+'%';
+  node.style.backgroundPosition=(xs[col]/(1311-width)*100)+'% '+(ys[r]/(1522-height)*100)+'%';
+}
+for(const id of ['a','b']){
+  labels.forEach((name,i)=>$(id).add(new Option(name,i)));
+  $(id).onchange=render;
+}
+$('b').value=1;
+names.forEach((title,i)=>{
+  const btn=document.createElement('button'), thumb=document.createElement('span');
+  thumb.className='tile';tile(thumb,1,i);btn.append(thumb,title);
+  btn.onclick=()=>{row=i;render()};$('tiles').append(btn);
+});
+function render(){
+  const a=+$('a').value,b=+$('b').value;
+  $('scene').textContent=names[row];
+  Array.from($('tiles').children).forEach((btn,i)=>btn.setAttribute('aria-pressed',i===row?'true':'false'));
+  $('hint').textContent=hints[row];
+  $('view').setAttribute('aria-label',names[row]+', '+labels[a]+' on left, '+labels[b]+' on right');
+  tile($('left'),a,row);tile($('right'),b,row);
+  $('labelA').textContent=labels[a];$('labelB').textContent=labels[b];
+  $('compare').replaceChildren();
+  for(const col of [a,b,6]){
+    const fig=document.createElement('figure'), pic=document.createElement('span'), cap=document.createElement('figcaption');
+    pic.className='tile';tile(pic,col,row);cap.textContent=labels[col];
+    fig.append(pic,cap);$('compare').append(fig);
+  }
+}
+function shift(delta){row=(row+names.length+delta)%names.length;render()}
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+const view=$('view'),slider=$('split');
+slider.oninput=()=>view.style.setProperty('--x',slider.value+'%');
+function drag(e){
+  const box=view.getBoundingClientRect();
+  slider.value=100*(e.clientX-box.left)/box.width;slider.oninput();
+}
+view.onpointerdown=e=>{if(e.isPrimary){view.setPointerCapture(e.pointerId);drag(e)}};
+view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))drag(e)};
+render();slider.oninput();
+</script></body></html>
