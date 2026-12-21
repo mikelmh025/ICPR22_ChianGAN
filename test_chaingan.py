@@ -13,8 +13,8 @@ from PIL import Image
 
 from benchmark import evaluate, match, metrics
 from images import files
-from inference import run
-from model import ChainGAN, brightness, discriminator
+from inference import load_model, run
+from model import ChainGAN, Generator, brightness, discriminator
 from train import train
 
 
@@ -30,6 +30,32 @@ class Tests(unittest.TestCase):
             self.assertEqual(discriminator(True)(x).shape[-2:], (30, 30))
         self.assertEqual(len(ChainGAN().forward_chain), 2)
         self.assertEqual(len(ChainGAN(True).forward_chain), 1)
+
+    def test_skip_paths(self):
+        x = torch.randn(1, 3, 33, 45)
+        for cumulative in (True, False):
+            gen = Generator(cumulative)
+            x1 = gen.block1(x)
+            x3 = gen.block3(gen.block2(x1))
+            skip = x1 + x3
+            x5 = gen.block5(gen.block4(skip))
+            expected = gen.out(x5 + (skip if cumulative else x3))
+            torch.testing.assert_close(gen(x), expected)
+        basic = discriminator(basic70=True)
+        self.assertIsInstance(basic[1], torch.nn.LeakyReLU)
+        self.assertEqual(basic(torch.randn(1, 3, 64, 64)).shape[-2:], (6, 6))
+
+    def test_checkpoint_modes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "model.pt"
+            x = torch.randn(1, 3, 32, 32)
+            for mode in (False, True):
+                model = ChainGAN(cumulative_skip=mode)
+                config = {"single": False}
+                if mode:
+                    config["cumulative_skip"] = True
+                torch.save(dict(config=config, forward=model.forward_chain.state_dict()), path)
+                torch.testing.assert_close(load_model(path, "cpu")(x), model(x))
 
     def test_brightness(self):
         b = torch.zeros(2, 3, 2, 2)
@@ -70,8 +96,9 @@ class Tests(unittest.TestCase):
                     Image.fromarray(rgb).save(directory / f"{i}.png")
             args = Namespace(dark=str(low), bright=str(high), out=str(out), resume=None,
                              device="cpu", epochs=1, lr=0.0002, size=32, workers=0,
-                             batch_size=2, seed=42, save_every=1, patch70=False, non_saturating=True,
-                             single=False, no_identity=False, no_brightness=False)
+                             batch_size=2, seed=42, save_every=1, patch70=False, basic70=True,
+                             non_saturating=True, single=False, cumulative_skip=True,
+                             no_identity=False, no_brightness=False)
             train(args)
             self.assertTrue((out / "latest.pt").exists())
             self.assertTrue((out / "enhance-001.pt").exists())

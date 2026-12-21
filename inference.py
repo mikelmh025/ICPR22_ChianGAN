@@ -14,7 +14,8 @@ def load_model(checkpoint, device):
     if "forward" not in state:
         raise ValueError("Expected the inference checkpoint enhance.pt")
     stages = 1 if state["config"]["single"] else 2
-    model = torch.nn.Sequential(*(Generator() for _ in range(stages)))
+    cumulative = state["config"].get("cumulative_skip", False)
+    model = torch.nn.Sequential(*(Generator(cumulative) for _ in range(stages)))
     model.load_state_dict(state["forward"])
     return model.eval().to(device)
 

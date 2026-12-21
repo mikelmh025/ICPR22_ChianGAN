@@ -7,7 +7,9 @@ Minghao Liu, Jiahao Luo, Xiaohan Zhang, Yang Liu and James Davis · ICPR 2022
 
 ChainGAN enhances a dark photograph in two steps, first estimating a medium exposure and then a bright one. During training, two reverse generators reconstruct the input. Discriminators see only the dark and bright endpoints. The training folders can contain different scenes and different numbers of images.
 
-This PyTorch reimplementation follows the paper. The original training code, weights and exact mixed-dataset split have not been recovered. Two small checkpoints come from a new 10-epoch run on LOL-v1. Start with [epoch 2](weights/lol-02.pt) for less color noise. [Epoch 10](weights/lol-10.pt) is the final model.
+This PyTorch reimplementation follows the paper and supports the residual connections in a recovered March 2020 PyTorch prototype. The original end-to-end training script, trained weights and exact mixed-dataset split remain unavailable. The included checkpoints were trained from scratch on LOL-v1.
+
+Start with the [cumulative residual checkpoint](weights/lol-skip-10.pt). It reached 18.13 dB on LOL-v1 eval15 in a short run. The [original comparison viewer](viewer/index.html) shows the published results.
 
 ## Enhance a photo
 
@@ -17,7 +19,7 @@ Use Python 3.10+ and a PyTorch build for your hardware. The scripts select CUDA,
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python inference.py --checkpoint weights/lol-02.pt --input photo.jpg --output runs/photos
+python inference.py --checkpoint weights/lol-skip-10.pt --input photo.jpg --output runs/photos
 ```
 
 A folder also works as input. Output PNGs keep the original resolution and relative paths. For large photos, `--size 512` resizes to a square before inference. Use a separate output directory.
@@ -30,7 +32,8 @@ Recreate the training setup and keep snapshots every two epochs with
 
 ```bash
 python train.py --dark LOLdataset/our485/low --bright LOLdataset/our485/high \
-  --out runs/lol --size 128 --lr 0.0002 --epochs 10 --workers 2 --non-saturating --save-every 2
+  --out runs/lol --size 128 --lr 0.0002 --epochs 10 --workers 2 \
+  --non-saturating --save-every 2 --cumulative-skip
 ```
 
 Each epoch saves `enhance.pt` for inference and `latest.pt` for recovery. To resume an interrupted run, repeat the command with `--resume runs/lol/latest.pt`. Keep the original schedule and total epoch count. Hardware and software versions can affect the learned weights.
@@ -47,7 +50,7 @@ This uses Adam (β₁ = 0.5, β₂ = 0.999), 200 epochs, cosine decay from 0.04 
 
 ```bash
 python benchmark.py --dark LOLdataset/eval15/low --reference LOLdataset/eval15/high \
-  --checkpoint weights/lol-10.pt --csv runs/eval15.csv
+  --checkpoint weights/lol-skip-10.pt --csv runs/eval15.csv
 ```
 
 The evaluator always scores the input and gamma correction (γ = 4). Supply any number of saved prediction folders with `--predictions LIME=path/to/lime --predictions RetinexNet=path/to/retinex`. The checkpoint is optional. Use the same relative paths and filename stems across folders. Different extensions work. Missing, extra or ambiguous images raise an error.
@@ -56,16 +59,22 @@ Images are enhanced at native resolution by default. Predictions and references 
 
 ### New run on LOL-v1
 
-[Per-image scores](results/lol-eval15.csv) · 15 held-out pairs · 256 × 256 scoring
+Each row links to per-image scores for 15 held-out pairs. We used native-resolution inference and 256 × 256 scoring. Both 128 × 128 training runs used seed 42, batch size 1 and the same ten-epoch schedule. Only the generator skip path changed. Omit `--cumulative-skip` and change the output directory to repeat the Table I run.
 
 | Method | MSE ↓ | SSIM ↑ | PSNR ↑ |
 | --- | ---: | ---: | ---: |
-| Input | 12557.62 | 0.1909 | 7.80 |
-| Gamma | 1489.68 | 0.7638 | 17.58 |
-| ChainGAN, epoch 2 | 1555.87 | 0.7223 | 17.13 |
-| ChainGAN, epoch 10 | 1612.23 | 0.6495 | 16.82 |
+| [Input](results/lol-eval15.csv) | 12557.62 | 0.1909 | 7.80 |
+| [Gamma](results/lol-eval15.csv) | 1489.68 | 0.7638 | 17.58 |
+| [Table I, epoch 2](results/lol-eval15-02.csv) | 1555.87 | 0.7223 | 17.13 |
+| [Table I, epoch 10](results/lol-eval15.csv) | 1612.23 | 0.6495 | 16.82 |
+| [Cumulative, epoch 2](results/lol-skip-02.csv) | 1635.93 | 0.7345 | 16.60 |
+| [Cumulative, epoch 10](results/lol-skip-10.csv) | 1209.36 | 0.7242 | 18.13 |
 
-Training used PyTorch 2.3.0 on one RTX 6000 Ada, seed 42 and batch size 1. We evaluated both checkpoints on Apple MPS with PyTorch 2.16.0, Pillow 13.0.0 and scikit-image 0.26.0. Use `weights/lol-02.pt` in the benchmark command for [epoch 2 scores](results/lol-eval15-02.csv). We inspected both checkpoints on this test set. These are exploratory results. Gamma scored higher overall. The final model can amplify color noise, especially on fine textures.
+At epoch 10 the cumulative skip improved mean PSNR by 1.32 dB (before rounding the table entries) over the Table I implementation. Gamma had higher SSIM. Some enhanced images still show color shifts and amplified noise. These comparisons are exploratory given the small test set, repeated evaluation and single seed.
+
+Training used PyTorch 2.3.0 on an RTX 6000 Ada. Evaluation used Apple MPS with PyTorch 2.16.0, Pillow 13.0.0 and scikit-image 0.26.0. The earlier [epoch 2](weights/lol-02.pt) and [epoch 10](weights/lol-10.pt) checkpoints still use the Table I path. Inference reads the architecture from the checkpoint.
+
+A separate [256 × 256 training run](results/lol-basic70-04.csv) reached 17.32 dB and 0.7104 SSIM. To repeat it, use the cumulative training command with a new output directory, replace the size, epochs and workers with `--size 256 --epochs 4 --workers 4`, and add `--batch-size 4 --basic70`. Several settings changed together, so this run cannot isolate the effect of resolution.
 
 ### Published results
 
@@ -83,7 +92,9 @@ Table II in the [author manuscript](ChainGAN-ICPR2022.pdf) reports the following
 
 ## Implementation notes
 
-- [model.py](model.py) follows Table I, including the two skip sums and discriminator strides 2, 2, 2, 2, 1. These strides give a 94 × 94 receptive field. For the 70 × 70 PatchGAN described in the text, use `--patch70`.
+- [model.py](model.py) supports two interpretations of Table I. Let `b1`, `b3` and `b5` be the raw outputs of blocks 1, 3 and 5. Both paths feed `b3 + b1` into block 4. The default feeds `b5 + b3` into the final convolution. The recovered generator reassigns block 3 after addition and passes `b5 + (b3 + b1)` to the final convolution. Use `--cumulative-skip` for this version.
+- The default discriminator uses Table I strides 2, 2, 2, 2, 1 for a 94 × 94 receptive field. Use `--patch70` for the 70 × 70 field in the text. The prototype's `--basic70` variant also applies LeakyReLU after the first convolution. The recovered file defines multiple discriminators. It does not identify the one used in the final paper.
+- We compared the cumulative generator and basic discriminator with the archived PyTorch classes using identical parameters and instance normalization. CPU outputs and input gradients matched exactly across three generator input shapes and two discriminator input shapes. This checks the network definitions only.
 - The four link cycles and two full cycles use L1. Each adversarial and link cycle term has weight 0.05. Each full cycle, full identity and brightness term has weight 0.1. Link identity applies only to Gdm and Gbm, each with weight 0.1.
 - Images use RGB in [−1, 1]. For cycles and identities that start in the medium domain, we square bright RGB values in [0, 1] and scale back. This choice follows an early prototype. The paper leaves the sampling rule unspecified.
 - Brightness follows Eqs. 6–7 as printed. For each channel and pixel, compute `max(abs(mean_batch(log((m+ε)/(b+ε))) - r) - t, 0)` in [0, 1], then average. We use r = 0.2, t = 0.4 and ε = 10⁻⁶. The prose swaps the roles of r and t.

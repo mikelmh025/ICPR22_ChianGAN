@@ -11,8 +11,9 @@ def cir(channels):
 
 
 class Generator(nn.Module):
-    def __init__(self):
+    def __init__(self, cumulative_skip=False):
         super().__init__()
+        self.cumulative_skip = cumulative_skip
         self.block1 = cir(3)
         self.block2 = cir(64)
         self.block3 = cir(64)
@@ -23,14 +24,19 @@ class Generator(nn.Module):
     def forward(self, x):
         x1 = self.block1(x)
         x3 = self.block3(self.block2(x1))
-        x5 = self.block5(self.block4(x3 + x1))
-        return self.out(x5 + x3)
+        residual = x3 + x1
+        x5 = self.block5(self.block4(residual))
+        # The March 2020 generator reuses the sum at both skip connections.
+        return self.out(x5 + (residual if self.cumulative_skip else x3))
 
 
-def discriminator(patch70=False):
+def discriminator(patch70=False, basic70=False):
     # Table I uses stride 2 at block3. Stride 1 yields the 70x70 patch in the text.
     layers = [nn.Conv2d(3, 64, 4, 2, 1)]
-    for c, stride in zip((128, 256, 512), (2, 2, 1 if patch70 else 2)):
+    if basic70:
+        # The prototype's basic PatchGAN activates even its first convolution.
+        layers.append(nn.LeakyReLU(0.2))
+    for c, stride in zip((128, 256, 512), (2, 2, 1 if patch70 or basic70 else 2)):
         layers.extend([nn.Conv2d(c // 2, c, 4, stride, 1),
                        nn.InstanceNorm2d(c), nn.LeakyReLU(0.2)])
     return nn.Sequential(*layers, nn.Conv2d(512, 1, 4, 1, 1))
@@ -54,14 +60,14 @@ def discriminator_loss(net, real, fake):
 
 
 class ChainGAN(nn.Module):
-    def __init__(self, single=False):
+    def __init__(self, single=False, cumulative_skip=False):
         super().__init__()
         self.single = single
-        self.forward_chain = nn.Sequential(Generator())
-        self.reverse_chain = nn.Sequential(Generator())
+        self.forward_chain = nn.Sequential(Generator(cumulative_skip))
+        self.reverse_chain = nn.Sequential(Generator(cumulative_skip))
         if not single:
-            self.forward_chain.append(Generator())
-            self.reverse_chain.append(Generator())
+            self.forward_chain.append(Generator(cumulative_skip))
+            self.reverse_chain.append(Generator(cumulative_skip))
 
     def forward(self, d):
         return self.forward_chain(d)

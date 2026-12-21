@@ -56,8 +56,8 @@ def train(args):
     torch.manual_seed(args.seed)
     data = Unpaired(args.dark, args.bright, args.size)
     loader = DataLoader(data, args.batch_size, num_workers=args.workers)
-    g = ChainGAN(args.single).to(device)
-    ds = torch.nn.ModuleList([discriminator(args.patch70) for _ in range(2)]).to(device)
+    g = ChainGAN(args.single, args.cumulative_skip).to(device)
+    ds = torch.nn.ModuleList([discriminator(args.patch70, args.basic70) for _ in range(2)]).to(device)
     opts = [torch.optim.Adam(net.parameters(), lr=args.lr, betas=(0.5, 0.999))
             for net in (g, ds)]
     schedulers = [torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.epochs) for opt in opts]
@@ -66,6 +66,9 @@ def train(args):
     start = 0
     if args.resume:
         state = torch.load(args.resume, map_location="cpu", weights_only=True)
+        for flag in ("cumulative_skip", "basic70"):
+            if state["config"].get(flag, False) != getattr(args, flag):
+                raise ValueError(f"Resume with the original {flag} setting")
         for k in ("single", "patch70", "epochs", "lr", "no_identity", "no_brightness",
                   "non_saturating", "batch_size", "size"):
             if state["config"][k] != getattr(args, k):
@@ -118,7 +121,11 @@ if __name__ == "__main__":
     p.add_argument("--workers", type=int, default=0)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--save-every", type=int, default=0, help="Keep inference snapshots every N epochs")
-    p.add_argument("--patch70", action="store_true")
+    p.add_argument("--cumulative-skip", action="store_true",
+                   help="Use the residual connections from the March 2020 PyTorch prototype")
+    patches = p.add_mutually_exclusive_group()
+    patches.add_argument("--patch70", action="store_true", help="Table I with a 70x70 receptive field")
+    patches.add_argument("--basic70", action="store_true", help="Prototype's basic 70x70 PatchGAN")
     p.add_argument("--non-saturating", action="store_true")
     p.add_argument("--single", action="store_true", help="Remove the middle stage")
     p.add_argument("--no-identity", action="store_true")
