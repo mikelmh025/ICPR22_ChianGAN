@@ -23,7 +23,7 @@ def run_name(lr, anchor, size):
 
 
 def pairs(part, source):
-    manifest = Path(__file__).with_name("tuning.csv")
+    manifest = Path(__file__).parent / "manifests" / "tuning.csv"
     with manifest.open() as stream:
         for row in csv.DictReader(stream):
             if (row["split"], row["source"]) == (part, source):

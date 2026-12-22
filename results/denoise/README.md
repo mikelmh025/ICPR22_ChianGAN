@@ -22,7 +22,7 @@ Estimate noise σ in 8-bit units from the median absolute diagonal difference of
 
 ## Selection and reproduction
 
-Fixed smoothing hurt synthetic validation images in exploratory tests. We then compared five adaptive strengths (2–6) and chroma multipliers (1 or 2) against the unfiltered output. Strength 4 with multiplier 1 gave the lowest mean LPIPS across the [two validation groups](../../tuning.csv) of 32 images each. We froze that choice before evaluating the filter on the two previously studied 26-pair holdouts. Those holdouts and the validation groups come from LOL-v2 Train. We used no gradients or paired data at inference.
+Fixed smoothing hurt synthetic validation images in exploratory tests. We then compared five adaptive strengths (2–6) and chroma multipliers (1 or 2) against the unfiltered output. Strength 4 with multiplier 1 gave the lowest mean LPIPS across the [two validation groups](../../manifests/tuning.csv) of 32 images each. We froze that choice before evaluating the filter on the two previously studied 26-pair holdouts. Those holdouts and the validation groups come from LOL-v2 Train. We used no gradients or paired data at inference.
 
 After installing the [zoo dependencies](../../requirements-zoo.txt), run
 

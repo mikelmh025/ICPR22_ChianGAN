@@ -4,7 +4,7 @@ The two-stage model did not consistently beat the single-stage model. The single
 
 ## Same search budget
 
-Both architectures used the [April configuration](../../README.md#april-2020-cyclegan-experiment), seed 42, LOL-v1 our485, two learning rates (0.0004 and 0.0002), and 20 epochs per rate on the original 200-epoch schedule. Both 0.0004 jobs resumed from epoch 5. We ranked epochs 5, 10, 15 and 20 by native PSNR on eval15. The chosen rates were 0.0002 for one stage and 0.0004 for two, both at epoch 15. See the [single-stage candidates](base.csv) and [two-stage candidates](../sweep.md).
+Both architectures used the [April configuration](../../docs/training.md#april-2020-cyclegan-experiment), seed 42, LOL-v1 our485, two learning rates (0.0004 and 0.0002), and 20 epochs per rate on the original 200-epoch schedule. Both 0.0004 jobs resumed from epoch 5. We ranked epochs 5, 10, 15 and 20 by native PSNR on eval15. The chosen rates were 0.0002 for one stage and 0.0004 for two, both at epoch 15. See the [single-stage candidates](base.csv) and [two-stage candidates](../sweep.md).
 
 We applied the same [nine fine-tuning recipes](../refinement/README.md) to both base models. Each received five epochs per recipe, with raw and EMA checkpoints after each epoch. We scored 90 candidates and the respective base on the same 64 validation pairs with the same selection rule. The grid was originally developed for two stages. Matching trials and epochs does not equalize compute or remove this history.
 

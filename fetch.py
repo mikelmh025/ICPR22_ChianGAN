@@ -20,7 +20,7 @@ SPLITS = {
 
 def entries(split):
     low, gt = SPLITS[split]
-    for name in Path(__file__).with_name("splits.txt").read_text().splitlines():
+    for name in (Path(__file__).parent / "manifests" / "splits.txt").read_text().splitlines():
         path = Path(name)
         if str(path.parent) == low:
             yield (PAIRED if gt else UNPAIRED), path
