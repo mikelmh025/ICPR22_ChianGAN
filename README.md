@@ -1,6 +1,6 @@
 # ChainGAN · Low-light image enhancement
 
-[Paper PDF](ChainGAN-ICPR2022.pdf) · [IEEE](https://doi.org/10.1109/ICPR56361.2022.9956704) · [Interactive Figure 2](https://mikelmh025.github.io/Minghao-web-page/labs/chaingan/)
+[Paper PDF](ChainGAN-ICPR2022.pdf) · [Hugging Face models](https://huggingface.co/mikelmh025/ChainGAN) · [IEEE](https://doi.org/10.1109/ICPR56361.2022.9956704) · [Interactive Figure 2](https://mikelmh025.github.io/Minghao-web-page/labs/chaingan/)
 
 **Low-light Image Enhancement Using Chain-consistent Adversarial Networks**<br>
 Minghao Liu, Jiahao Luo, Xiaohan Zhang, Yang Liu and James Davis · ICPR 2022
@@ -152,6 +152,8 @@ If you have the original files, add `--paper-ids` to the benchmark command. It s
 Run `python -m unittest -v` for offline CPU checks of training, inference and scoring.
 
 ## Offline release bundle
+
+Download [all four SafeTensors checkpoints and the standalone runner](https://huggingface.co/mikelmh025/ChainGAN/tree/main) from Hugging Face. The [model card](https://huggingface.co/mikelmh025/ChainGAN) explains how to run them. To rebuild the bundle from this repository, run
 
 ```bash
 python -m pip install "safetensors>=0.4"
