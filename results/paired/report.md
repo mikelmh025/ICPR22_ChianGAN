@@ -27,7 +27,7 @@ LPIPS uses AlexNet v0.1 on final RGB8 predictions. Lower is better.
 
 ## real
 
-**Overlap warning** · 91 of these 100 pairs share at least one image with LOL-v1 our485 in the pinned mirrors. Check your training split with overlap.py.
+**Overlap warning** · 91 of these 100 pairs share at least one image with LOL-v1 our485 in the pinned mirrors. Check your training split with `python -m chaingan.overlap`.
 
 | Model | N | PSNR ↑ | SSIM ↑ | MSE ↓ | LPIPS ↓ |
 | --- | ---: | ---: | ---: | ---: | ---: |
