@@ -12,7 +12,9 @@ import torch.nn.functional as F
 SCI = "https://raw.githubusercontent.com/vis-opt-group/SCI/f6f88fd73cd614dbeee17d61a0dbde3678b7e183/CVPR/weights/"
 DCE = "https://raw.githubusercontent.com/Li-Chongyi/Zero-DCE/e0f4adc54d0f23348c4a9b84acc08fe8778d5bfd/Zero-DCE_code/snapshots/"
 CV = "https://raw.githubusercontent.com/opencv/opencv_contrib/4.10.0/modules/quality/samples/"
+CIDNET = "https://huggingface.co/Fediory/HVI-CIDNet-LOLv1-wperc/resolve/1fa9b6993413a8fe7df1ba433682ccf525349c88/"
 ASSETS = {
+    "cidnet-v1/model.safetensors": (CIDNET, "1163da200c800681dcf5723c92cb9010a0d8e02da32510a10d115d2188104b69"),
     "medium.pt": (SCI, "4ff1e7e66e8f18114f790e5085ca4c936f0858e329e7ad1cb65b8aa09a9c6916"),
     "difficult.pt": (SCI, "657fa1f280cae1035df0d5cbe628e91f2d0f28660df608a3fa3f7e9a71da5a13"),
     "easy.pt": (SCI, "b17326a26a93bf187ecbab217f9d3c57467a8b56020d4d9ff600ba257bbffb36"),
@@ -28,7 +30,7 @@ def asset(name, cache):
     if path.exists():
         raw = path.read_bytes()
     else:
-        with urlopen(base + name, timeout=60) as stream:
+        with urlopen(base + Path(name).name, timeout=60) as stream:
             raw = stream.read()
     if sha256(raw).hexdigest() != digest:
         raise ValueError(f"Checksum mismatch for {path}. Check the source or remove the bad cache entry.")
@@ -90,8 +92,36 @@ def zero_dce(device, cache):
     return forward
 
 
+def cidnet(device, cache):
+    from cidnet import CIDNet
+    try:
+        from safetensors.torch import load_file
+    except ImportError as exc:
+        raise RuntimeError("Install safetensors for HVI-CIDNet") from exc
+    path = asset("cidnet-v1/model.safetensors", cache)
+    model = CIDNet()
+    model.load_state_dict(load_file(str(path)))
+    model.trans.alpha_s = model.trans.alpha = 1.0
+    model.trans.gated = model.trans.gated2 = True
+    model.eval().to(device)
+
+    def forward(x):
+        h, w = x.shape[-2:]
+        if min(h, w) < 8:
+            raise ValueError("HVI-CIDNet requires at least 8 pixels per side")
+        padded = F.pad(x, (0, -w % 8, 0, -h % 8), "reflect")
+        return model(padded)[:, :, :h, :w]
+
+    return forward
+
+
 def peer(name, device, cache):
-    net = zero_dce(device, cache) if name == "zero-dce" else sci(name.removeprefix("sci-"), device, cache)
+    if name == "cidnet":
+        net = cidnet(device, cache)
+    elif name == "zero-dce":
+        net = zero_dce(device, cache)
+    else:
+        net = sci(name.removeprefix("sci-"), device, cache)
 
     @torch.inference_mode()
     def predict(image):

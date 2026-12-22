@@ -1,4 +1,5 @@
 import csv
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -6,10 +7,12 @@ from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
+import torch
 
 from fetch import entries
-from overlap import fingerprint
-from peers import asset
+from denoise import denoise
+from overlap import fingerprint, stratify
+from peers import asset, peer
 from zoo import parse, real_keys, run
 
 
@@ -36,6 +39,51 @@ class ModelZooTests(unittest.TestCase):
         self.assertEqual(rows[-1]["mse"], "0.0")
         self.assertIn("a%20%231.png", (self.root / "report/index.html").read_text())
         self.assertNotIn("/*ITEMS*/[]", (self.root / "report/index.html").read_text())
+
+    def test_lpips_report_and_gallery(self):
+        with patch("zoo.lpips_alex", return_value=lambda im, ref: 0.12345) as scorer:
+            with self.assertRaisesRegex(ValueError, "paired"):
+                self.invoke("--models", "input", "--lpips")
+            self.invoke("--reference", str(self.root / "gt"), "--models", "gamma4",
+                        "--save", "--lpips")
+            scorer.assert_called_once()
+        out = self.root / "report"
+        self.assertIn("0.12345", (out / "scores.csv").read_text())
+        self.assertIn("LPIPS ↓", (out / "report.md").read_text())
+        self.assertIn('"lpips": "0.1235"', (out / "index.html").read_text())
+
+    def test_stratify(self):
+        scores = self.root / "scores.csv"
+        scores.write_text("split,image,model,psnr,lpips\nreal,a,m,18,.3\nreal,b,m,22,.1\n")
+        a, b = stratify(scores, "real", {"a", "b"}, {"a"})
+        self.assertEqual((a["training_match"], a["psnr"]), ("match", 18))
+        self.assertEqual((b["training_match"], b["lpips"]), ("no-match", 0.1))
+        with self.assertRaisesRegex(ValueError, "do not match"):
+            list(stratify(scores, "real", {"a", "b", "c"}, set()))
+
+    @unittest.skipUnless(find_spec("safetensors"), "optional safetensors dependency")
+    def test_cidnet_padding(self):
+        from cidnet import CIDNet
+        from safetensors.torch import save_file
+        path = self.root / "random.safetensors"
+        save_file(CIDNet().state_dict(), str(path))
+        with patch("peers.asset", return_value=path):
+            predict = peer("cidnet", "cpu", self.root)
+        odd = self.rgb.crop((0, 0, 45, 31))
+        self.assertEqual(predict(odd).size, odd.size)
+        with self.assertRaisesRegex(ValueError, "8 pixels"):
+            predict(odd.crop((0, 0, 4, 4)))
+
+    def test_adaptive_denoising(self):
+        flat = torch.full((1, 3, 31, 47), 0.25)
+        noise = torch.rand(flat.shape, generator=torch.Generator().manual_seed(4)) - 0.5
+        batch = torch.cat([flat, noise])
+        clean = denoise(batch)
+        self.assertTrue(torch.equal(batch, denoise(batch, strength=0)))
+        self.assertTrue(torch.equal(clean[:1], flat))
+        self.assertLess(clean[1].std(), noise.std())
+        self.assertTrue(torch.isfinite(clean).all())
+        torch.testing.assert_close(clean[1:], denoise(noise))
 
     def test_unpaired_and_save_only(self):
         with patch("zoo.brisque", return_value=lambda im: 12.5) as scorer:

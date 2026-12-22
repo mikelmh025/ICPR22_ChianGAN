@@ -1,4 +1,4 @@
-"""Optional restoration fine-tuning for a pretrained two-stage ChainGAN."""
+"""Optional restoration fine-tuning for a pretrained ChainGAN or its single-stage control."""
 import argparse
 from copy import deepcopy
 from pathlib import Path
@@ -56,8 +56,6 @@ def train(a):
     loader = DataLoader(data, a.batch_size, shuffle=True, num_workers=a.workers,
                         persistent_workers=a.workers > 0)
     teacher = load_model(a.checkpoint, device).requires_grad_(False)
-    if len(teacher) != 2:
-        raise ValueError("Use a two-stage ChainGAN checkpoint")
     student = deepcopy(teacher).train().requires_grad_(True)
     ema = deepcopy(teacher)
     opt = torch.optim.Adam(student.parameters(), lr=a.lr, betas=(0.9, 0.999))
@@ -66,7 +64,7 @@ def train(a):
     out.mkdir(parents=True, exist_ok=True)
     if any(out.glob("*.pt")):
         raise FileExistsError(f"Choose a new output directory instead of {out}")
-    config = dict(vars(a), single=False, cumulative_skip=teacher[0].cumulative_skip)
+    config = dict(vars(a), single=len(teacher) == 1, cumulative_skip=teacher[0].cumulative_skip)
     for epoch in range(1, a.epochs + 1):
         totals = torch.zeros(2, device=device)
         for clean, dark in loader:

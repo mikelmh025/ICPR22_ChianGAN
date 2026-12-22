@@ -9,7 +9,12 @@ main{width:min(1080px,94vw);margin:3vh auto}header,nav,.selectors,footer{display
 header,footer{justify-content:space-between;flex-wrap:wrap}h1{font-size:20px;font-weight:580;margin:0}
 small,footer{color:#a8b6c4;font-size:13px}select,button{background:#1e2731;color:inherit;border:1px solid #40505f;
 padding:9px 12px;border-radius:7px;max-width:48vw;font:inherit}button{cursor:pointer}button:hover{border-color:#77dec8}
-.selectors{margin:18px 0 10px;justify-content:space-between}.selectors select{width:46%;color:#8be5ce}
+.selectors{margin:18px 0 10px;justify-content:space-between}.selectors select{width:45%;color:#8be5ce}
+#swap{padding-inline:10px}#metrics{display:flex;align-items:start;justify-content:space-between;margin-bottom:14px;
+color:#c4cdd8;font-size:13px;font-variant-numeric:tabular-nums;gap:12px;line-height:1.6}
+#metrics:empty{display:none}#metrics span:last-child{text-align:right}
+#metrics b{font-weight:600;color:#fff;white-space:nowrap}#metrics em{font-style:normal;color:#8be5ce}
+@media(max-width:640px){#metrics b{display:block}.selectors select{width:40%}#metrics{font-size:12px}}
 figure{position:relative;width:fit-content;max-width:100%;margin:0 auto;--x:50%;line-height:0;overflow:hidden}
 img{display:block;max-width:100%;max-height:68vh;object-fit:contain}#front{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
 figure:after{content:"";position:absolute;width:2px;background:white;top:0;bottom:0;left:var(--x);pointer-events:none}
@@ -20,7 +25,8 @@ background:#090c10;border-radius:10px;min-height:240px}figure{touch-action:pan-y
 <header><h1>ChainGAN <small> / Compare</small></h1>
 <nav><button id="prev" aria-label="Previous image">←</button><select id="scene" aria-label="Image"></select>
 <button id="next" aria-label="Next image">→</button></nav></header>
-<div class="selectors"><select id="left" aria-label="Left image"></select><select id="right" aria-label="Right image"></select></div>
+<div class="selectors"><select id="left" aria-label="Left image"></select><button id="swap" aria-label="Swap left and right" title="Swap sides">⇄</button><select id="right" aria-label="Right image"></select></div>
+<div id="metrics" aria-live="polite"></div>
 <section><figure id="view"><img id="back" alt="Right output"><img id="front" alt="Left output"></figure></section>
 <input id="slider" aria-label="Split position" type="range" min="0" max="100" value="50">
 <footer><span id="count"></span><span>Drag across the image to compare</span></footer>
@@ -29,8 +35,28 @@ background:#090c10;border-radius:10px;min-height:240px}figure{touch-action:pan-y
 const items=/*ITEMS*/[];
 const el=id=>document.getElementById(id), scene=el("scene"), left=el("left"), right=el("right"), slider=el("slider"), view=el("view");
 items.forEach((item,i)=>scene.add(new Option(item.title,i)));
+const fmt={psnr:["PSNR ↑",2],ssim:["SSIM ↑",4],lpips:["LPIPS ↓",4],brisque:["BRISQUE ↓",2],mean_rgb:["Mean RGB",1]};
+function metrics(item){
+ const bar=el("metrics");bar.replaceChildren();
+ if(!item.scores||!Object.keys(item.scores).length)return;
+ for(const [here,there] of [[left,right],[right,left]]){
+  const span=document.createElement("span"), a=item.scores[here.value], b=item.scores[there.value];
+  if(!a)span.textContent=here.value==="reference"?"Reference image":"Original input";
+  else for(const [key,[label,digits]] of Object.entries(fmt)){
+   if(!(key in a))continue;
+   const value=n=>n==="inf"?Infinity:Number(n);
+   const x=value(a[key]), y=b?value(b[key]):NaN;
+   const better=key!=="mean_rgb"&&(key==="psnr"||key==="ssim"?x>y:x<y);
+   const group=document.createElement("b"), v=document.createElement(better?"em":"span");
+   v.textContent=Number.isFinite(x)?x.toFixed(digits):"∞";
+   group.append(label+" ",v);span.append(group,"  ");
+  }
+  bar.append(span);
+ }
+}
 function render(){
  const item=items[scene.selectedIndex];
+ metrics(item);
  el("back").src=item.images[right.value];el("front").src=item.images[left.value];
  el("count").textContent=(scene.selectedIndex+1)+" / "+items.length+" · "+item.size;
 }
@@ -48,6 +74,12 @@ function move(e){const rect=view.getBoundingClientRect();slider.value=100*(e.cli
 view.onpointerdown=e=>{e.preventDefault();view.setPointerCapture(e.pointerId);move(e)};
 view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))move(e)};
 for(const [id,step] of [["prev",-1],["next",1]])el(id).onclick=()=>{scene.selectedIndex=(scene.selectedIndex+step+items.length)%items.length;select()};
-scene.onchange=select;left.onchange=right.onchange=render;slider.oninput=slide;if(items.length)select();
+el("swap").onclick=()=>{const old=left.value;left.value=right.value;right.value=old;render()};
+scene.onchange=select;left.onchange=right.onchange=render;slider.oninput=slide;if(items.length){
+ select();
+ const labels=Object.keys(items[0].images);
+ if(labels.includes("refined")&&labels.includes("refined-denoise")){left.value="refined";right.value="refined-denoise";render()}
+ else if(labels.includes("refined")&&labels.includes("cidnet")){left.value="refined";right.value="cidnet";render()}
+}
 </script>
 </html>

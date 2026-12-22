@@ -42,12 +42,12 @@ def fetch(root):
     print(f"Verified {len(paths)} images under {root}")
 
 
-def train_grid(root, device):
-    for lr, anchor, size in GRID:
+def train_grid(root, device, checkpoint="weights/sight.pt", grid=GRID):
+    for lr, anchor, size in grid:
         out = root / run_name(lr, anchor, size)
         print(out, flush=True)
         refine.train(refine.parse(["--lr", lr, "--anchor", anchor, "--size", str(size),
-                                   "--out", str(out),
+                                   "--out", str(out), "--checkpoint", str(checkpoint),
                                    "--device", device]))
 
 
@@ -86,7 +86,7 @@ def rank(rows):
     return sorted(rows, key=lambda r: (r["eligible"], r["average"]), reverse=True)
 
 
-def select(root, out, device):
+def select(root, out, device, baseline="weights/sight.pt", label="sight"):
     batches = load_pairs(root, "validation", device)
     rows = []
 
@@ -95,7 +95,7 @@ def select(root, out, device):
         rows.append(dict(model=label, **scores))
         print(label, scores, flush=True)
 
-    record("weights/sight.pt", "sight")
+    record(baseline, label)
     for lr, anchor, size in GRID:
         for epoch in range(1, 6):
             for variant in ("ema", "raw"):
@@ -107,11 +107,12 @@ def select(root, out, device):
         writer.writeheader()
         writer.writerows(ranked)
     print("Selected", ranked[0])
+    return ranked[0]["model"]
 
 
-def verify(root, out, device, checkpoint):
-    models = {"sight": load_model("weights/sight.pt", device),
-              "refined": load_model(checkpoint, device)}
+def verify(root, out, device, checkpoint, *, extra=None):
+    paths = {"sight": "weights/sight.pt", "refined": checkpoint, **(extra or {})}
+    models = {name: load_model(path, device) for name, path in paths.items()}
     out.mkdir(parents=True, exist_ok=True)
     with (out / "holdout.csv").open("w", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")

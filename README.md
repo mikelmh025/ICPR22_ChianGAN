@@ -9,9 +9,9 @@ ChainGAN enhances a dark photograph in two steps, first estimating a medium expo
 
 This PyTorch reimplementation follows the paper and supports the residual connections in a recovered March 2020 PyTorch prototype. The original end-to-end training script, trained weights and exact mixed-dataset split remain unavailable. The base checkpoints were trained from scratch on LOL-v1. The default model adds a restoration fine-tuning stage using synthetically darkened normal images and independent dark photos.
 
-Start with [fine-tuned ChainGAN](weights/refined.pt) or open the [model zoo](ZOO.md). The zoo runs ChainGAN, Zero-DCE, SCI and classical baselines on your images. It includes eight evaluation splits and an offline comparison viewer.
+Start with [fine-tuned ChainGAN](weights/refined.pt) or open the [model zoo](ZOO.md). The zoo runs ChainGAN, HVI-CIDNet, Zero-DCE, SCI and classical baselines on your images. It includes eight evaluation splits and an offline comparison viewer.
 
-[Fine-tuning and holdout results](results/refinement/README.md) · [Base training sweep](results/sweep.md) · [Paired scores](results/paired/report.md) · [No-reference scores](results/unpaired/report.md) · [Original Figure 2](viewer/index.html)
+[One vs two stages](results/ablation/README.md) · [Fine-tuning and holdout results](results/refinement/README.md) · [Base training sweep](results/sweep.md) · [Paired scores](results/paired/report.md) · [No-reference scores](results/unpaired/report.md) · [Original Figure 2](viewer/index.html)
 
 ## Enhance a photo
 
@@ -24,28 +24,30 @@ python -m pip install -r requirements.txt
 python inference.py --input photo.jpg --output runs/photos
 ```
 
-Use `--checkpoint weights/sight.pt` for the unpaired base model. A folder also works as input. Output PNGs keep the original resolution and relative paths. For large photos, `--size 512` resizes to a square before inference. Use a separate output directory.
+For grainy photos, try `--denoise`. On 26 held-out real pairs it improved SSIM from 0.3963 to 0.5539 and reduced LPIPS from 0.6841 to 0.5037. It can soften texture and slightly worsened LPIPS on synthetic images. [See examples of how to compare the outputs](results/denoise/README.md).
+
+Use `--checkpoint weights/sight.pt` for the unpaired base model. For faster inference, `--checkpoint weights/single-refined.pt` selects the single-stage control. On an RTX 6000 Ada, median 720p latency was 19.69 ms for one stage and 39.49 ms for two. [Quality varied by split and metric](results/ablation/README.md). A folder also works as input. Output PNGs keep the original resolution and relative paths. For large photos, `--size 512` resizes to a square before inference. Use a separate output directory.
 
 ## Try the model zoo
 
 ```bash
 python fetch.py lol
-python zoo.py --splits lol --models refined chain gamma4 sci-medium --save --out runs/demo
+python zoo.py --splits lol --models refined refined-denoise chain gamma4 sci-medium --save --out runs/demo
 ```
 
-Open `runs/demo/index.html` to compare models and references with a slider. This run also writes `scores.csv` and `report.md`. To compare your own photos offline use `python zoo.py --input photos --models refined chain gamma4 --only-save`. Third-party models fetch their own weights on first use. See [usage, terms and additional datasets](ZOO.md).
+Open `runs/demo/index.html` to compare models and references with a slider. This run also writes `scores.csv` and `report.md`. To compare your own photos offline use `python zoo.py --input photos --models refined single-refined chain gamma4 --only-save`. Third-party models fetch their own weights on first use. See [usage, terms and additional datasets](ZOO.md).
 
 Fine-tuning improved mean PSNR by 0.67 dB on 26 held-out real pairs and 1.71 dB on 26 synthetic pairs. Mean BRISQUE worsened on all five unpaired sets. See the [selection protocol](results/refinement/README.md).
 
 We used LOL-v1 eval15 for the base checkpoint selection. Treat those scores as development results. In the pinned LOL-v2 real mirror, 91 of 100 pairs overlap the LOL-v1 training set on at least one side. Our [pixel audit](results/overlap.txt) found no exact matches in the synthetic split. The older paper-style tables below score at 256 × 256.
 
-| Native RGB PSNR (dB) | Refined | Base | Chain10 | Zero-DCE | SCI medium | Gamma |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| LOL-v1 development | 19.22 | 18.48 | 17.65 | 14.86 | 14.85 | 16.87 |
-| LOL-v2 real, training overlap | 19.18 | 17.96 | 18.57 | 18.06 | 17.36 | 17.57 |
-| LOL-v2 synthetic | 16.39 | 14.41 | 13.02 | 17.76 | 15.43 | 17.48 |
+| Native RGB PSNR (dB) | Refined | + Denoise | Base | HVI-CIDNet | Zero-DCE | SCI medium | Gamma |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| LOL-v1 development | 19.22 | 19.24 | 18.48 | 23.22 | 14.86 | 14.85 | 16.87 |
+| LOL-v2 real, training overlap | 19.18 | 19.25 | 17.96 | 29.78 | 18.06 | 17.36 | 17.57 |
+| LOL-v2 synthetic | 16.39 | 16.39 | 14.41 | 16.78 | 17.76 | 15.43 | 17.48 |
 
-[Per-image results](results/paired/scores.csv) include the unmodified input and CLAHE. See [the full comparison](ZOO.md) for SSIM, MSE, unpaired datasets, checkpoint provenance and the non-commercial terms for Zero-DCE.
+These are local measurements using one checkpoint per method across splits. HVI-CIDNet uses [supervised LOL-v1 weights](https://huggingface.co/Fediory/HVI-CIDNet-LOLv1-wperc). The [12-way comparison](results/paired/report.md) includes controls and reports SSIM, MSE and LPIPS. See [per-image results](results/paired/scores.csv), [scores by training overlap](results/paired/strata.csv), [52 custom holdout pairs](results/holdout/report.md), [latency](results/latency.csv) and [model terms](ZOO.md).
 
 ## Train
 
@@ -148,6 +150,19 @@ If you have the original files, add `--paper-ids` to the benchmark command. It s
 - For Table IV ablations, use separate output folders with `--single`, `--no-identity`, or `--no-identity --no-brightness`. The single-stage variant uses the same generator architecture with one mapping in each direction. Table III reports human judgments and requires a separate user study.
 
 Run `python -m unittest -v` for offline CPU checks of training, inference and scoring.
+
+## Offline release bundle
+
+```bash
+python -m pip install "safetensors>=0.4"
+python package_hf.py --out runs/huggingface
+```
+
+This local export creates a [model card](MODEL_CARD.md), the [author manuscript](ChainGAN-ICPR2022.pdf), the MIT license, four SafeTensors files, a minimal inference runner, result CSVs and SHA-256 checksums. It compares the exported networks with the originals and makes no network requests. No Hub credentials are needed.
+
+## License
+
+The [MIT license](LICENSE) covers the original ChainGAN code in this repository and the checkpoints trained for this reconstruction. The paper, its figures and the datasets are excluded. Third-party code and model weights retain their own terms. See [HVI-CIDNet](cidnet/LICENSE), [SCI](notices/SCI.txt) and the [model zoo](ZOO.md) for attribution and restrictions, including Zero-DCE’s non-commercial terms.
 
 ## Citation
 
