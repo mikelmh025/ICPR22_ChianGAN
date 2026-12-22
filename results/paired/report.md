@@ -6,10 +6,11 @@ PSNR (dB), SSIM and MSE use the paired reference.
 
 ## lol
 
-**Development split** · Used to select the bundled chain checkpoint.
+**Development split** · Used to select the base checkpoint for chain and refined.
 
 | Model | N | PSNR ↑ | SSIM ↑ | MSE ↓ |
 | --- | ---: | ---: | ---: | ---: |
+| refined | 15 | 19.22 | 0.7016 | 1093.96 |
 | chain | 15 | 18.48 | 0.6610 | 1252.41 |
 | chain10 | 15 | 17.65 | 0.5597 | 1309.23 |
 | gamma4 | 15 | 16.87 | 0.6344 | 1665.06 |
@@ -24,6 +25,7 @@ PSNR (dB), SSIM and MSE use the paired reference.
 
 | Model | N | PSNR ↑ | SSIM ↑ | MSE ↓ |
 | --- | ---: | ---: | ---: | ---: |
+| refined | 100 | 19.18 | 0.7061 | 1259.60 |
 | chain10 | 100 | 18.57 | 0.5664 | 1213.37 |
 | zero-dce | 100 | 18.06 | 0.5736 | 1776.81 |
 | chain | 100 | 17.96 | 0.6606 | 1528.87 |
@@ -38,6 +40,7 @@ PSNR (dB), SSIM and MSE use the paired reference.
 | --- | ---: | ---: | ---: | ---: |
 | zero-dce | 100 | 17.76 | 0.8163 | 1541.26 |
 | gamma4 | 100 | 17.48 | 0.8008 | 1761.38 |
+| refined | 100 | 16.39 | 0.7046 | 1898.49 |
 | sci-medium | 100 | 15.43 | 0.7499 | 2543.85 |
 | chain | 100 | 14.41 | 0.6241 | 2976.97 |
 | chain10 | 100 | 13.02 | 0.5723 | 4059.88 |

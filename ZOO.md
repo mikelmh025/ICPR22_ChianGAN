@@ -4,12 +4,12 @@
 
 ## Compare your photos
 
-Install [the base requirements](requirements.txt) and run from the repository root. The default model is the two-stage ChainGAN. Its weights ship with the repo. The first command works offline.
+Install [the base requirements](requirements.txt) and run from the repository root. The default model is the fine-tuned two-stage ChainGAN. Its weights ship with the repo. The first command works offline.
 
 ```bash
 python zoo.py --input photos --only-save --out runs/my-chain
 python zoo.py --list
-python zoo.py --input photos --models chain gamma4 clahe sci-medium zero-dce \
+python zoo.py --input photos --models refined chain gamma4 clahe sci-medium zero-dce \
   --max-edge 1280 --only-save --out runs/my-comparison
 ```
 
@@ -17,6 +17,7 @@ Open `index.html` in the chosen output folder. Select the images on the left and
 
 | Name | What runs | Source |
 | --- | --- | --- |
+| `refined` | Default ChainGAN with an additional restoration stage during training | [Tuning report](results/refinement/README.md) · [weights](weights/refined.pt) |
 | `chain` | ChainGAN with cumulative residuals and the reconstructed April training preset | [ICPR 2022](ChainGAN-ICPR2022.pdf) · [weights](weights/sight.pt) |
 | `chain10` | Previous two-stage run trained at 128 pixels for 10 epochs | [weights](weights/lol-skip-10.pt) |
 | `sci-easy`, `sci-medium`, `sci-difficult` | The three CVPR 2022 SCI illumination estimators. The comparison uses medium for every image. | [Ma et al.](https://github.com/vis-opt-group/SCI/tree/f6f88fd73cd614dbeee17d61a0dbde3678b7e183/CVPR) · [MIT notice](notices/SCI.txt) |
@@ -33,12 +34,12 @@ The fetcher downloads only the named evaluation subsets. It keeps source filenam
 
 ```bash
 python fetch.py lol real synthetic
-python zoo.py --splits lol real synthetic --models chain chain10 input gamma4 clahe sci-medium zero-dce \
+python zoo.py --splits lol real synthetic --models refined chain chain10 input gamma4 clahe sci-medium zero-dce \
   --out runs/paired
 
 python -m pip install opencv-contrib-python-headless
 python fetch.py lime dicm mef npe vv
-python zoo.py --splits lime dicm mef npe vv --models chain chain10 input gamma4 clahe sci-medium zero-dce \
+python zoo.py --splits lime dicm mef npe vv --models refined chain chain10 input gamma4 clahe sci-medium zero-dce \
   --max-edge 768 --out runs/unpaired
 ```
 

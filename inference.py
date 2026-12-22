@@ -46,7 +46,7 @@ def run(checkpoint, source, output, device="auto", size=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--checkpoint", default=Path(__file__).with_name("weights") / "sight.pt")
+    p.add_argument("--checkpoint", default=Path(__file__).with_name("weights") / "refined.pt")
     p.add_argument("--input", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--device", default="auto")

@@ -1,0 +1,6 @@
+Maximum correlation with the prior pools or another selected pair within a source.
+Domain-matched Pearson correlation of 48 x 48 grayscale thumbnails. Excludes self.
+low real 700 58 0.96572
+low synthetic 700 58 0.95262
+high real 700 58 0.957
+high synthetic 700 58 0.84003

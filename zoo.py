@@ -20,7 +20,8 @@ from peers import brisque, peer
 
 WEIGHTS = Path(__file__).resolve().parent / "weights"
 MODELS = {
-    "chain": "ChainGAN, selected two-stage checkpoint",
+    "refined": "ChainGAN, fine-tuned for restoration (default)",
+    "chain": "ChainGAN, unpaired April preset",
     "chain10": "ChainGAN, original LOL-v1 128px run",
     "input": "Unmodified input",
     "gamma4": "RGB power 1/4",
@@ -41,6 +42,8 @@ def generator(path, device):
 
 
 def build(name, device, cache):
+    if name == "refined":
+        return generator(WEIGHTS / "refined.pt", device)
     if name == "chain":
         return generator(WEIGHTS / "sight.pt", device)
     if name == "chain10":
@@ -98,8 +101,8 @@ def summarize(rows, edge):
     for split in dict.fromkeys(row["split"] for row in rows):
         block = [r for r in rows if r["split"] == split]
         lines += [f"## {split}", ""]
-        if split == "lol" and any(r["model"] == "chain" for r in block):
-            lines += ["**Development split** · Used to select the bundled chain checkpoint.", ""]
+        if split == "lol" and any(r["model"] in {"chain", "refined"} for r in block):
+            lines += ["**Development split** · Used to select the base checkpoint for chain and refined.", ""]
         if split == "real":
             lines += ["**Overlap warning** · 91 of these 100 pairs share at least one image with "
                       "LOL-v1 our485 in the pinned mirrors. Check your training split with overlap.py.", ""]
@@ -140,7 +143,7 @@ def run(args):
     splits = args.splits or ["custom"]
     checkpoints = named(args.checkpoint, MODELS)
     predictions = named(args.predictions, set(MODELS) | set(checkpoints))
-    names = args.models or ([] if checkpoints or predictions else ["chain"])
+    names = args.models or ([] if checkpoints or predictions else ["refined"])
     if len(set(names)) != len(names) or len(set(splits)) != len(splits):
         raise ValueError("Specify each model and split only once")
     if predictions and len(splits) > 1:

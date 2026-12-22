@@ -7,11 +7,11 @@ Minghao Liu, Jiahao Luo, Xiaohan Zhang, Yang Liu and James Davis · ICPR 2022
 
 ChainGAN enhances a dark photograph in two steps, first estimating a medium exposure and then a bright one. During training, two reverse generators reconstruct the input. Discriminators see only the dark and bright endpoints. The training folders can contain different scenes and different numbers of images.
 
-This PyTorch reimplementation follows the paper and supports the residual connections in a recovered March 2020 PyTorch prototype. The original end-to-end training script, trained weights and exact mixed-dataset split remain unavailable. The included checkpoints were trained from scratch on LOL-v1.
+This PyTorch reimplementation follows the paper and supports the residual connections in a recovered March 2020 PyTorch prototype. The original end-to-end training script, trained weights and exact mixed-dataset split remain unavailable. The base checkpoints were trained from scratch on LOL-v1. The default model adds a restoration fine-tuning stage using synthetically darkened normal images and independent dark photos.
 
-Start with [ChainGAN weights](weights/sight.pt) or open the [model zoo](ZOO.md). The zoo runs ChainGAN, Zero-DCE, SCI and classical baselines on your images. It includes eight evaluation splits and an offline comparison viewer.
+Start with [fine-tuned ChainGAN](weights/refined.pt) or open the [model zoo](ZOO.md). The zoo runs ChainGAN, Zero-DCE, SCI and classical baselines on your images. It includes eight evaluation splits and an offline comparison viewer.
 
-[Training sweep](results/sweep.md) · [Paired scores](results/paired/report.md) · [No-reference scores](results/unpaired/report.md) · [Original Figure 2](viewer/index.html)
+[Fine-tuning and holdout results](results/refinement/README.md) · [Base training sweep](results/sweep.md) · [Paired scores](results/paired/report.md) · [No-reference scores](results/unpaired/report.md) · [Original Figure 2](viewer/index.html)
 
 ## Enhance a photo
 
@@ -24,24 +24,26 @@ python -m pip install -r requirements.txt
 python inference.py --input photo.jpg --output runs/photos
 ```
 
-A folder also works as input. Output PNGs keep the original resolution and relative paths. For large photos, `--size 512` resizes to a square before inference. Use a separate output directory.
+Use `--checkpoint weights/sight.pt` for the unpaired base model. A folder also works as input. Output PNGs keep the original resolution and relative paths. For large photos, `--size 512` resizes to a square before inference. Use a separate output directory.
 
 ## Try the model zoo
 
 ```bash
 python fetch.py lol
-python zoo.py --splits lol --models chain chain10 gamma4 sci-medium --save --out runs/demo
+python zoo.py --splits lol --models refined chain gamma4 sci-medium --save --out runs/demo
 ```
 
-Open `runs/demo/index.html` to compare models and references with a slider. This run also writes `scores.csv` and `report.md`. To compare your own photos offline use `python zoo.py --input photos --models chain gamma4 --only-save`. Third-party models fetch their own weights on first use. See [usage, terms and additional datasets](ZOO.md).
+Open `runs/demo/index.html` to compare models and references with a slider. This run also writes `scores.csv` and `report.md`. To compare your own photos offline use `python zoo.py --input photos --models refined chain gamma4 --only-save`. Third-party models fetch their own weights on first use. See [usage, terms and additional datasets](ZOO.md).
 
-We selected the default checkpoint by native-resolution PSNR on LOL-v1 eval15. Treat those scores as development results. In the pinned LOL-v2 real mirror, 91 of 100 pairs overlap the LOL-v1 training set on at least one side. Our [pixel audit](results/overlap.txt) found no exact matches in the synthetic split. The older paper-style tables below score at 256 × 256.
+Fine-tuning improved mean PSNR by 0.67 dB on 26 held-out real pairs and 1.71 dB on 26 synthetic pairs. Mean BRISQUE worsened on all five unpaired sets. See the [selection protocol](results/refinement/README.md).
 
-| Native RGB PSNR (dB) | ChainGAN | Previous ChainGAN | Zero-DCE | SCI medium | Gamma |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| LOL-v1 development | 18.48 | 17.65 | 14.86 | 14.85 | 16.87 |
-| LOL-v2 real, training overlap | 17.96 | 18.57 | 18.06 | 17.36 | 17.57 |
-| LOL-v2 synthetic | 14.41 | 13.02 | 17.76 | 15.43 | 17.48 |
+We used LOL-v1 eval15 for the base checkpoint selection. Treat those scores as development results. In the pinned LOL-v2 real mirror, 91 of 100 pairs overlap the LOL-v1 training set on at least one side. Our [pixel audit](results/overlap.txt) found no exact matches in the synthetic split. The older paper-style tables below score at 256 × 256.
+
+| Native RGB PSNR (dB) | Refined | Base | Chain10 | Zero-DCE | SCI medium | Gamma |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| LOL-v1 development | 19.22 | 18.48 | 17.65 | 14.86 | 14.85 | 16.87 |
+| LOL-v2 real, training overlap | 19.18 | 17.96 | 18.57 | 18.06 | 17.36 | 17.57 |
+| LOL-v2 synthetic | 16.39 | 14.41 | 13.02 | 17.76 | 15.43 | 17.48 |
 
 [Per-image results](results/paired/scores.csv) include the unmodified input and CLAHE. See [the full comparison](ZOO.md) for SSIM, MSE, unpaired datasets, checkpoint provenance and the non-commercial terms for Zero-DCE.
 
@@ -49,7 +51,7 @@ We selected the default checkpoint by native-resolution PSNR on LOL-v1 eval15. T
 
 Download [LOL-v1 from the RetinexNet project](https://daooshee.github.io/BMVC2018website/) and extract it as `LOLdataset/`. Use `our485/{low,high}` for training and reserve `eval15/{low,high}` for evaluation. The default training loop shuffles each domain independently. The April preset shuffles the dark inputs and draws bright samples with replacement. You can substitute any two RGB image folders.
 
-For the default model, follow the [training sweep](results/sweep.md) with the April preset below. To recreate the earlier `chain10` checkpoint and keep snapshots every two epochs, use
+For the default model, start from the bundled unpaired checkpoint and run `python refine.py`. This produces `runs/refine/raw-05.pt`. See the [nine-run search](results/refinement/README.md) and [base training sweep](results/sweep.md) for details. To recreate the earlier `chain10` checkpoint and keep snapshots every two epochs, use
 
 ```bash
 python train.py --dark LOLdataset/our485/low --bright LOLdataset/our485/high \

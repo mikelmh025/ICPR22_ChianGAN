@@ -11,3 +11,4 @@ runs/
 !weights/lol-02.pt
 !weights/lol-skip-10.pt
 !weights/sight.pt
+!weights/refined.pt
