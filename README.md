@@ -9,7 +9,9 @@ ChainGAN enhances a dark photograph in two steps, first estimating a medium expo
 
 This PyTorch reimplementation follows the paper and supports the residual connections in a recovered March 2020 PyTorch prototype. The original end-to-end training script, trained weights and exact mixed-dataset split remain unavailable. The included checkpoints were trained from scratch on LOL-v1.
 
-Start with the [cumulative residual checkpoint](weights/lol-skip-10.pt). It reached 18.13 dB on LOL-v1 eval15 in a short run. The [original comparison viewer](viewer/index.html) shows the published results.
+Start with [ChainGAN weights](weights/sight.pt) or open the [model zoo](ZOO.md). The zoo runs ChainGAN, Zero-DCE, SCI and classical baselines on your images. It includes eight evaluation splits and an offline comparison viewer.
+
+[Training sweep](results/sweep.md) · [Paired scores](results/paired/report.md) · [No-reference scores](results/unpaired/report.md) · [Original Figure 2](viewer/index.html)
 
 ## Enhance a photo
 
@@ -19,16 +21,35 @@ Use Python 3.10+ and a PyTorch build for your hardware. The scripts select CUDA,
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python inference.py --checkpoint weights/lol-skip-10.pt --input photo.jpg --output runs/photos
+python inference.py --input photo.jpg --output runs/photos
 ```
 
 A folder also works as input. Output PNGs keep the original resolution and relative paths. For large photos, `--size 512` resizes to a square before inference. Use a separate output directory.
+
+## Try the model zoo
+
+```bash
+python fetch.py lol
+python zoo.py --splits lol --models chain chain10 gamma4 sci-medium --save --out runs/demo
+```
+
+Open `runs/demo/index.html` to compare models and references with a slider. This run also writes `scores.csv` and `report.md`. To compare your own photos offline use `python zoo.py --input photos --models chain gamma4 --only-save`. Third-party models fetch their own weights on first use. See [usage, terms and additional datasets](ZOO.md).
+
+We selected the default checkpoint by native-resolution PSNR on LOL-v1 eval15. Treat those scores as development results. In the pinned LOL-v2 real mirror, 91 of 100 pairs overlap the LOL-v1 training set on at least one side. Our [pixel audit](results/overlap.txt) found no exact matches in the synthetic split. The older paper-style tables below score at 256 × 256.
+
+| Native RGB PSNR (dB) | ChainGAN | Previous ChainGAN | Zero-DCE | SCI medium | Gamma |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LOL-v1 development | 18.48 | 17.65 | 14.86 | 14.85 | 16.87 |
+| LOL-v2 real, training overlap | 17.96 | 18.57 | 18.06 | 17.36 | 17.57 |
+| LOL-v2 synthetic | 14.41 | 13.02 | 17.76 | 15.43 | 17.48 |
+
+[Per-image results](results/paired/scores.csv) include the unmodified input and CLAHE. See [the full comparison](ZOO.md) for SSIM, MSE, unpaired datasets, checkpoint provenance and the non-commercial terms for Zero-DCE.
 
 ## Train
 
 Download [LOL-v1 from the RetinexNet project](https://daooshee.github.io/BMVC2018website/) and extract it as `LOLdataset/`. Use `our485/{low,high}` for training and reserve `eval15/{low,high}` for evaluation. The default training loop shuffles each domain independently. The April preset shuffles the dark inputs and draws bright samples with replacement. You can substitute any two RGB image folders.
 
-Recreate the training setup and keep snapshots every two epochs with
+For the default model, follow the [training sweep](results/sweep.md) with the April preset below. To recreate the earlier `chain10` checkpoint and keep snapshots every two epochs, use
 
 ```bash
 python train.py --dark LOLdataset/our485/low --bright LOLdataset/our485/high \
@@ -65,7 +86,7 @@ To continue, remove `--until 5` and add `--resume runs/sight/latest.pt`. To test
 
 After five epochs, [two stages](results/lol-sight-05.csv) reached 16.03 dB and 0.6922 SSIM on LOL-v1 eval15. [One stage](results/lol-sight-single-05.csv) reached 16.91 dB and 0.7322 SSIM. This is a short ablation of the reconstructed setup. The single-stage generator differs from the CycleGAN baseline in Table II.
 
-## Benchmark
+## Paper-style benchmark
 
 ```bash
 python benchmark.py --dark LOLdataset/eval15/low --reference LOLdataset/eval15/high \
@@ -76,9 +97,9 @@ The evaluator always scores the input and gamma correction (γ = 4). Supply any 
 
 Images are enhanced at native resolution by default. Predictions and references are then resized to 256 × 256 with bicubic interpolation. Use `--size 0` to score matching native sizes, or `--input-size 128` to change only the model input. The CSV stores per-image RGB MSE (0–255 scale), SSIM (11 × 11 Gaussian window, σ = 1.5, population covariance) and PSNR in dB. The console shows arithmetic means over images and over thirds sorted by mean input RGB intensity, following Table V.
 
-### New run on LOL-v1
+### Earlier runs on LOL-v1
 
-Each row links to per-image scores for 15 held-out pairs. We used native-resolution inference and 256 × 256 scoring. Both 128 × 128 training runs used seed 42, batch size 1 and the same ten-epoch schedule. Only the generator skip path changed. Omit `--cumulative-skip` and change the output directory to repeat the Table I run.
+Each row links to per-image scores for the 15 eval15 pairs. We used native-resolution inference and 256 × 256 scoring. Both 128 × 128 training runs used seed 42, batch size 1 and the same ten-epoch schedule. Only the generator skip path changed. Omit `--cumulative-skip` and change the output directory to repeat the Table I run.
 
 | Method | MSE ↓ | SSIM ↑ | PSNR ↑ |
 | --- | ---: | ---: | ---: |

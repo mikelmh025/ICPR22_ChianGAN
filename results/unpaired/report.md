@@ -1,0 +1,68 @@
+# Low-light benchmark
+
+RGB8 · long edge ≤ 768 px · arithmetic means per image
+
+Lower BRISQUE is preferable on its own scale. It cannot measure fidelity to the scene.
+Mean RGB (0–255) describes exposure.
+
+## dicm
+
+| Model | N | BRISQUE ↓ | Mean RGB |
+| --- | ---: | ---: | ---: |
+| clahe | 44 | 9.44 | 72.45 |
+| input | 44 | 12.26 | 62.89 |
+| chain10 | 44 | 13.98 | 92.88 |
+| chain | 44 | 16.11 | 96.87 |
+| zero-dce | 44 | 16.59 | 102.92 |
+| sci-medium | 44 | 17.43 | 128.82 |
+| gamma4 | 44 | 19.85 | 142.24 |
+
+## lime
+
+| Model | N | BRISQUE ↓ | Mean RGB |
+| --- | ---: | ---: | ---: |
+| chain10 | 10 | 14.73 | 86.35 |
+| clahe | 10 | 16.08 | 51.11 |
+| chain | 10 | 16.13 | 82.90 |
+| zero-dce | 10 | 17.99 | 89.70 |
+| input | 10 | 18.88 | 36.61 |
+| sci-medium | 10 | 18.98 | 107.11 |
+| gamma4 | 10 | 20.86 | 132.25 |
+
+## mef
+
+| Model | N | BRISQUE ↓ | Mean RGB |
+| --- | ---: | ---: | ---: |
+| chain10 | 79 | 14.10 | 85.63 |
+| clahe | 79 | 17.15 | 52.24 |
+| sci-medium | 79 | 18.90 | 100.94 |
+| chain | 79 | 21.22 | 89.45 |
+| zero-dce | 79 | 22.58 | 82.59 |
+| gamma4 | 79 | 27.35 | 125.69 |
+| input | 79 | 28.30 | 42.94 |
+
+## npe
+
+| Model | N | BRISQUE ↓ | Mean RGB |
+| --- | ---: | ---: | ---: |
+| chain | 75 | 16.51 | 101.75 |
+| clahe | 75 | 18.72 | 89.17 |
+| chain10 | 75 | 19.50 | 97.18 |
+| input | 75 | 19.75 | 76.64 |
+| gamma4 | 75 | 19.86 | 169.48 |
+| zero-dce | 75 | 20.94 | 127.92 |
+| sci-medium | 75 | 21.96 | 169.33 |
+
+## vv
+
+| Model | N | BRISQUE ↓ | Mean RGB |
+| --- | ---: | ---: | ---: |
+| clahe | 24 | 6.73 | 71.72 |
+| sci-medium | 24 | 7.69 | 134.16 |
+| gamma4 | 24 | 10.47 | 150.16 |
+| input | 24 | 10.85 | 65.41 |
+| zero-dce | 24 | 11.05 | 109.06 |
+| chain10 | 24 | 11.17 | 87.72 |
+| chain | 24 | 19.93 | 95.90 |
+
+[All image scores](scores.csv) · [Methods and data](../../ZOO.md)

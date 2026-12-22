@@ -10,3 +10,4 @@ runs/
 !weights/lol-10.pt
 !weights/lol-02.pt
 !weights/lol-skip-10.pt
+!weights/sight.pt

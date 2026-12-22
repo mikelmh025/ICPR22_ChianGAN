@@ -1,0 +1,5 @@
+Exact matches against training in the same domain, by decoded RGB size and pixels
+split          pairs     low    high  either  neither
+lol               15       0       0       0       15
+real             100      86      91      91        9
+synthetic        100       0       0       0      100

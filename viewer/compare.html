@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChainGAN · Compare</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101419;color:#eef2f6;font:15px system-ui,sans-serif}
+main{width:min(1080px,94vw);margin:3vh auto}header,nav,.selectors,footer{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between;flex-wrap:wrap}h1{font-size:20px;font-weight:580;margin:0}
+small,footer{color:#a8b6c4;font-size:13px}select,button{background:#1e2731;color:inherit;border:1px solid #40505f;
+padding:9px 12px;border-radius:7px;max-width:48vw;font:inherit}button{cursor:pointer}button:hover{border-color:#77dec8}
+.selectors{margin:18px 0 10px;justify-content:space-between}.selectors select{width:46%;color:#8be5ce}
+figure{position:relative;width:fit-content;max-width:100%;margin:0 auto;--x:50%;line-height:0;overflow:hidden}
+img{display:block;max-width:100%;max-height:68vh;object-fit:contain}#front{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+figure:after{content:"";position:absolute;width:2px;background:white;top:0;bottom:0;left:var(--x);pointer-events:none}
+input{accent-color:#85e5ce;width:100%;margin:15px 0;cursor:ew-resize}section{display:grid;place-items:center;
+background:#090c10;border-radius:10px;min-height:240px}figure{touch-action:pan-y;cursor:ew-resize}
+</style>
+<main>
+<header><h1>ChainGAN <small> / Compare</small></h1>
+<nav><button id="prev" aria-label="Previous image">←</button><select id="scene" aria-label="Image"></select>
+<button id="next" aria-label="Next image">→</button></nav></header>
+<div class="selectors"><select id="left" aria-label="Left image"></select><select id="right" aria-label="Right image"></select></div>
+<section><figure id="view"><img id="back" alt="Right output"><img id="front" alt="Left output"></figure></section>
+<input id="slider" aria-label="Split position" type="range" min="0" max="100" value="50">
+<footer><span id="count"></span><span>Drag across the image to compare</span></footer>
+</main>
+<script>
+const items=/*ITEMS*/[];
+const el=id=>document.getElementById(id), scene=el("scene"), left=el("left"), right=el("right"), slider=el("slider"), view=el("view");
+items.forEach((item,i)=>scene.add(new Option(item.title,i)));
+function render(){
+ const item=items[scene.selectedIndex];
+ el("back").src=item.images[right.value];el("front").src=item.images[left.value];
+ el("count").textContent=(scene.selectedIndex+1)+" / "+items.length+" · "+item.size;
+}
+function select(){
+ const labels=Object.keys(items[scene.selectedIndex].images);
+ for(const box of [left,right]){
+  const old=box.value;
+  box.replaceChildren(...labels.map(k=>new Option(k,k)));
+  box.value=labels.includes(old)?old:labels[box===left?0:Math.min(1,labels.length-1)];
+ }
+ render();
+}
+function slide(){view.style.setProperty("--x",slider.value+"%")}
+function move(e){const rect=view.getBoundingClientRect();slider.value=100*(e.clientX-rect.left)/rect.width;slide()}
+view.onpointerdown=e=>{e.preventDefault();view.setPointerCapture(e.pointerId);move(e)};
+view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))move(e)};
+for(const [id,step] of [["prev",-1],["next",1]])el(id).onclick=()=>{scene.selectedIndex=(scene.selectedIndex+step+items.length)%items.length;select()};
+scene.onchange=select;left.onchange=right.onchange=render;slider.oninput=slide;if(items.length)select();
+</script>
+</html>
