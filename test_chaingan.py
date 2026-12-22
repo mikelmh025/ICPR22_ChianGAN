@@ -11,11 +11,12 @@ import numpy as np
 import torch
 from PIL import Image
 
-from benchmark import evaluate, match, metrics
+from benchmark import evaluate, match, metrics, paper_subset
 from images import files
 from inference import load_model, run
-from model import ChainGAN, Generator, brightness, discriminator
-from train import train
+from model import ChainGAN, Generator, adversarial, brightness, discriminator, discriminator_loss
+from sight import ReplayPool
+from train import parse_args, train
 
 
 class Tests(unittest.TestCase):
@@ -84,6 +85,55 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             match({"a": 1}, {"b": 1}, "test")
 
+    def test_paper_subset(self):
+        inputs = {f"low{i:05d}": i for i in range(1, 316)}
+        selected = paper_subset(inputs, "test")
+        self.assertEqual(len(selected), 267)
+        self.assertEqual(list(selected.values())[:5], [43, 44, 45, 46, 53])
+        del inputs["low00100"]
+        with self.assertRaisesRegex(ValueError, "low00100"):
+            paper_subset(inputs, "test")
+
+    def test_sight(self):
+        options = ["--dark", "a", "--bright", "b"]
+        config = parse_args(options + ["--sight", "--until", "5"])
+        self.assertEqual((config.lr, config.batch_size, config.workers), (0.0004, 2, 4))
+        self.assertTrue(config.basic70 and config.cumulative_skip)
+        self.assertEqual(parse_args(options).lr, 0.04)
+        x = torch.tensor([0., 2.], requires_grad=True)
+        self.assertEqual(adversarial(x, lsgan=True).item(), 1)
+        self.assertEqual(discriminator_loss(torch.nn.Identity(), x, x, lsgan=True).item(), 1.5)
+        pool = ReplayPool(1)
+        self.assertFalse(pool.query(x).requires_grad)
+        self.assertEqual(len(pool.images), 1)
+
+    def test_sight_resume(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rng = np.random.default_rng(23)
+            for name in ("dark", "bright"):
+                (root / name).mkdir()
+                for i in range(2):
+                    x = rng.integers(0, 256, (65, 75, 3), dtype=np.uint8)
+                    Image.fromarray(x).save(root / name / f"{i}.png")
+            options = ["--dark", str(root / "dark"), "--bright", str(root / "bright"),
+                       "--sight", "--size", "32", "--workers", "0", "--device", "cpu",
+                       "--epochs", "2"]
+            out = root / "resumed"
+            paused = options + ["--out", str(out)]
+            train(parse_args(paused + ["--until", "1"]))
+            train(parse_args(paused + ["--resume", str(out / "latest.pt")]))
+            train(parse_args(options + ["--out", str(root / "continuous")]))
+            for name in ("resumed", "continuous"):
+                state = torch.load(root / name / "latest.pt", weights_only=True)
+                self.assertEqual([len(domain) for domain in state["pools"]], [4, 4])
+                self.assertEqual(state["states"][-1]["T_max"], 100)
+                if name == "resumed":
+                    resumed = state
+                else:
+                    torch.testing.assert_close(resumed["states"], state["states"], rtol=0, atol=0)
+                    torch.testing.assert_close(resumed["pools"], state["pools"], rtol=0, atol=0)
+
     def test_pipeline(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -95,7 +145,7 @@ class Tests(unittest.TestCase):
                     rgb = rng.integers(0, 128, (41, 39, 3), dtype=np.uint8) + offset
                     Image.fromarray(rgb).save(directory / f"{i}.png")
             args = Namespace(dark=str(low), bright=str(high), out=str(out), resume=None,
-                             device="cpu", epochs=1, lr=0.0002, size=32, workers=0,
+                             device="cpu", sight=False, until=None, epochs=1, lr=0.0002, size=32, workers=0,
                              batch_size=2, seed=42, save_every=1, patch70=False, basic70=True,
                              non_saturating=True, single=False, cumulative_skip=True,
                              no_identity=False, no_brightness=False)
@@ -106,7 +156,7 @@ class Tests(unittest.TestCase):
             run(checkpoint, low, root / "pred", "cpu")
             with Image.open(files(root / "pred")["0"]) as image:
                 self.assertEqual(image.size, (39, 41))
-            evaluate(Namespace(dark=low, reference=high, predictions=[f"saved={root}/pred"],
+            evaluate(Namespace(paper_ids=False, dark=low, reference=high, predictions=[f"saved={root}/pred"],
                                device="cpu", checkpoint=checkpoint, input_size=None,
                                csv=root / "results.csv", size=32))
             with open(root / "results.csv") as f:

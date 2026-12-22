@@ -33,15 +33,28 @@ def match(inputs, other, name):
                          f"extra {len(extra)} {extra[:3]}")
 
 
+def paper_subset(index, name):
+    """Select the 267 stems recovered from the April 2020 score sheet."""
+    expected = [f"low{i:05d}" for i in (*range(43, 47), *range(53, 316))]
+    missing = [key for key in expected if key not in index]
+    if missing:
+        raise ValueError(f"{name} lacks {len(missing)} paper IDs, including {missing[:3]}")
+    return {key: index[key] for key in expected}
+
+
 def evaluate(args):
-    dark, refs = files(args.dark), files(args.reference)
+    def index(folder, name):
+        paths = files(folder)
+        return paper_subset(paths, name) if args.paper_ids else paths
+
+    dark, refs = index(args.dark, "Input"), index(args.reference, "Reference")
     match(dark, refs, "Reference")
     predictions = {}
     for spec in args.predictions:
         name, sep, path = spec.partition("=")
-        if not sep or not name or not path or name in {*predictions, "input", "gamma4", "ChainGAN"}:
+        if not sep or not name or not path or name in {*predictions, "input", "gamma4", "ChainGAN", "single"}:
             raise ValueError("Use a distinct --predictions NAME=FOLDER")
-        predictions[name] = files(path)
+        predictions[name] = index(path, name)
         match(dark, predictions[name], name)
 
     device = device_for(args.device)
@@ -56,7 +69,8 @@ def evaluate(args):
         gamma = np.rint(255 * (np.asarray(rgb) / 255.0) ** 0.25).astype(np.uint8)
         methods = {"input": rgb, "gamma4": Image.fromarray(gamma)}
         if model is not None:
-            methods["ChainGAN"] = enhance(model, read(dark[key], args.input_size), device)
+            label = "single" if len(model) == 1 else "ChainGAN"
+            methods[label] = enhance(model, read(dark[key], args.input_size), device)
         for name, paths in predictions.items():
             methods[name] = read(paths[key])
         for name, result in methods.items():
@@ -88,6 +102,8 @@ if __name__ == "__main__":
     p.add_argument("--dark", required=True)
     p.add_argument("--reference", required=True)
     p.add_argument("--checkpoint")
+    p.add_argument("--paper-ids", action="store_true",
+                   help="Require and select the 267 historical lowNNNNN stems in every folder")
     p.add_argument("--predictions", action="append", default=[], metavar="NAME=FOLDER")
     p.add_argument("--device", default="auto")
     p.add_argument("--size", type=int, default=256, help="Scoring size, 0 for native resolution")

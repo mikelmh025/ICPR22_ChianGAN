@@ -26,7 +26,7 @@ A folder also works as input. Output PNGs keep the original resolution and relat
 
 ## Train
 
-Download [LOL-v1 from the RetinexNet project](https://daooshee.github.io/BMVC2018website/) and extract it as `LOLdataset/`. Use `our485/{low,high}` for training and reserve `eval15/{low,high}` for evaluation. Training shuffles each domain independently. You can substitute any two RGB image folders.
+Download [LOL-v1 from the RetinexNet project](https://daooshee.github.io/BMVC2018website/) and extract it as `LOLdataset/`. Use `our485/{low,high}` for training and reserve `eval15/{low,high}` for evaluation. The default training loop shuffles each domain independently. The April preset shuffles the dark inputs and draws bright samples with replacement. You can substitute any two RGB image folders.
 
 Recreate the training setup and keep snapshots every two epochs with
 
@@ -45,6 +45,25 @@ python train.py --dark data/train/dark --bright data/train/bright --out runs/pap
 ```
 
 This uses Adam (β₁ = 0.5, β₂ = 0.999), 200 epochs, cosine decay from 0.04 and the minimax objective in Eq. 1. The printed learning rate is unusually high. A 12-step check at 0.04 produced poor images. We recommend the first command for a short run. Its non-saturating generator objective minimizes −log D(fake).
+
+### April 2020 CycleGAN experiment
+
+A saved training configuration from April 3, 2020 identifies a custom `sight` model built on [pytorch-CycleGAN-and-pix2pix](https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix/tree/b21e552cf26bc6dbafd8161f77662367804a13c4). It records an experiment on EnlightenGAN-Mix with a learning rate of **0.0004**. The paper reports **0.04**. The exact settings of the published run are still unknown.
+
+To run the first five epochs on LOL-v1 and keep the original schedule, use
+
+```bash
+python train.py --sight --dark LOLdataset/our485/low --bright LOLdataset/our485/high \
+  --out runs/sight --until 5 --save-every 1
+```
+
+To continue, remove `--until 5` and add `--resume runs/sight/latest.pt`. To test the single-stage ablation, start a new run with `--single` and a different output folder.
+
+- The saved options specify a chain generator, basic PatchGAN, instance normalization, normal initialization (σ = 0.02), LSGAN, batch size 2, 286 → 256 random crops, flips, and a 50-image pool. The preset uses two independent pools and saves both on resume.
+- The archived scheduler sets cosine `T_max` to 100. The matching upstream training loop runs 100 + 100 epochs. With those settings the learning rate reaches zero after epoch 100 and rises again. Use `--until` for a shorter check.
+- The custom `sight_model.py` is missing. We use the recovered generator for all links and the paper's loss weights. The options also list `netG2=resnet_9blocks` and standard CycleGAN lambda values. It is unknown whether the custom model used them.
+
+After five epochs, [two stages](results/lol-sight-05.csv) reached 16.03 dB and 0.6922 SSIM on LOL-v1 eval15. [One stage](results/lol-sight-single-05.csv) reached 16.91 dB and 0.7322 SSIM. This is a short ablation of the reconstructed setup. The single-stage generator differs from the CycleGAN baseline in Table II.
 
 ## Benchmark
 
@@ -87,6 +106,10 @@ Table II in the [author manuscript](ChainGAN-ICPR2022.pdf) reports the following
 | Gamma | 5658.2 | 0.540 | 11.97 |
 | CycleGAN | 2816.5 | 0.535 | 16.08 |
 | ChainGAN | 2201.2 | 0.593 | 16.73 |
+
+We checked the archived scores for all 267 unique images. The per-image means for ChainGAN were 2201.222490 MSE, 0.592604 SSIM and 16.732858 dB. The archived gamma mean is 11.976685 dB. The table retains the paper's printed 11.97. This check uses historical scores. The original pixels and model weights remain unavailable.
+
+If you have the original files, add `--paper-ids` to the benchmark command. It selects stems `low00043`–`low00046` and `low00053`–`low00315`, requires all 267 in every folder and ignores other stems. Arrange references and predictions under the same stems as their inputs. Filenames alone cannot verify image content or pairing.
 
 [Compare the eight published scenes locally](viewer/index.html) or open the [online viewer](https://mikelmh025.github.io/Minghao-web-page/labs/chaingan/). These panels come from the paper. The benchmark reads original image files.
 

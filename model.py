@@ -49,13 +49,17 @@ def brightness(m, b, r=0.2, t=0.4):
     return ((log_m - log_b).mean(0).sub(r).abs() - t).relu().mean()
 
 
-def adversarial(logits, non_saturating):
+def adversarial(logits, non_saturating=False, lsgan=False):
+    if lsgan:
+        return (logits - 1).square().mean()
     if non_saturating:
         return F.softplus(-logits).mean()
     return -F.softplus(logits).mean()  # log(1 - sigmoid(logits))
 
 
-def discriminator_loss(net, real, fake):
+def discriminator_loss(net, real, fake, lsgan=False):
+    if lsgan:
+        return 0.5 * ((net(real) - 1).square().mean() + net(fake.detach()).square().mean())
     return F.softplus(-net(real)).mean() + F.softplus(net(fake.detach())).mean()
 
 
@@ -73,7 +77,7 @@ class ChainGAN(nn.Module):
         return self.forward_chain(d)
 
     def losses(self, d, b, dd, db, *, identity=True, use_brightness=True,
-               non_saturating=False):
+               non_saturating=False, lsgan=False):
         """Return weighted generator terms and endpoint fakes for the D step."""
         l1 = F.l1_loss
         losses = {}
@@ -95,8 +99,8 @@ class ChainGAN(nn.Module):
             if use_brightness:
                 losses["brightness"] = 0.1 * (brightness(m_d, fake_b) + brightness(m_b, b))
 
-        losses["adv"] = 0.05 * (adversarial(dd(fake_d), non_saturating)
-                                + adversarial(db(fake_b), non_saturating))
+        losses["adv"] = 0.05 * (adversarial(dd(fake_d), non_saturating, lsgan)
+                                + adversarial(db(fake_b), non_saturating, lsgan))
         losses["chain_cycle"] = 0.1 * (l1(self.reverse_chain(fake_b), d) + l1(self(fake_d), b))
         if identity:
             losses["chain_id"] = 0.1 * (l1(self.reverse_chain(d), d) + l1(self(b), b))
