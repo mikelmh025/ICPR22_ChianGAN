@@ -61,4 +61,4 @@ LPIPS uses AlexNet v0.1 on final RGB8 predictions. Lower is better.
 | clahe | 100 | 12.51 | 0.5626 | 4875.92 | 0.3150 |
 | input | 100 | 11.22 | 0.4526 | 6714.59 | 0.3793 |
 
-[All image scores](scores.csv) · [Methods and data](../../ZOO.md)
+[All image scores](scores.csv) · [Methods and data](../../docs/ZOO.md)

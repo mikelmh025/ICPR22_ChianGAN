@@ -7,11 +7,11 @@ from statistics import mean
 
 import torch
 
-from fetch import PAIRED, get_image
-from images import device_for, read, tensor
+from chaingan.fetch import PAIRED, get_image
+from chaingan.images import device_for, read, tensor
 from inference import enhance, load_model
 from benchmark import metrics
-import refine
+from chaingan import refine
 
 SOURCES = ("real", "synthetic")
 GRID = [(lr, anchor, 160) for anchor in ("0.5", "0", "1.5") for lr in ("0.0001", "0.00002")]

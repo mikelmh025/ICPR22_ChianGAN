@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 from skimage.metrics import structural_similarity
 
-from images import device_for, files, read
+from chaingan.images import device_for, files, read
 from inference import enhance, load_model
 
 

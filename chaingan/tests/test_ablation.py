@@ -8,11 +8,11 @@ import numpy as np
 from PIL import Image
 import torch
 
-import refine
+from chaingan import refine
 from inference import load_model
-from model import Generator
-from package_hf import export
-from speed import measure
+from chaingan.model import Generator
+from chaingan.package_hf import export
+from chaingan.speed import measure
 
 
 class AblationTests(unittest.TestCase):

@@ -6,9 +6,9 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 
-from fetch import SPLITS
-from images import files, read
-from zoo import dataset
+from chaingan.fetch import SPLITS
+from chaingan.images import files, read
+from chaingan.zoo import dataset
 
 
 def fingerprint(path):

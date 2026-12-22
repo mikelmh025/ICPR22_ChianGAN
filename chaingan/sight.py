@@ -5,7 +5,7 @@ import random
 import torch
 from torch import nn
 
-from images import read, tensor
+from chaingan.images import read, tensor
 
 
 def initialize(layer):

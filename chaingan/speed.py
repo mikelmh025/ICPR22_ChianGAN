@@ -8,7 +8,7 @@ import time
 
 import torch
 
-from images import device_for
+from chaingan.images import device_for
 from inference import load_model
 
 

@@ -1,6 +1,6 @@
 # Training ChainGAN
 
-[ChainGAN](../README.md) · [Model zoo](../ZOO.md) · [Results](../results/README.md)
+[ChainGAN](../README.md) · [Model zoo](ZOO.md) · [Results](../results/README.md)
 
 ## Data and checkpoints
 
@@ -15,14 +15,14 @@ The base checkpoint was selected after 15 epochs. To reproduce both steps from s
 ```bash
 python train.py --sight --dark LOLdataset/our485/low --bright LOLdataset/our485/high \
   --lr 0.0004 --until 15 --save-every 5 --out runs/base
-python refine.py --checkpoint runs/base/enhance-015.pt --out runs/restoration
+python -m chaingan.refine --checkpoint runs/base/enhance-015.pt --out runs/restoration
 ```
 
 The final checkpoint is `runs/restoration/raw-05.pt`. GPU type and software versions can affect repeat runs.
 
 ## Short training run
 
-For the default model, start from the bundled unpaired checkpoint and run `python refine.py`. This produces `runs/refine/raw-05.pt`. See the [nine-run search](../results/refinement/README.md) and [base training sweep](../results/sweep.md) for details. To recreate the earlier `chain10` checkpoint and keep snapshots every two epochs, use
+For the default model, start from the bundled unpaired checkpoint and run `python -m chaingan.refine`. This produces `runs/refine/raw-05.pt`. See the [nine-run search](../results/refinement/README.md) and [base training sweep](../results/sweep.md) for details. To recreate the earlier `chain10` checkpoint and keep snapshots every two epochs, use
 
 ```bash
 python train.py --dark LOLdataset/our485/low --bright LOLdataset/our485/high \
@@ -65,7 +65,7 @@ Download [all four SafeTensors checkpoints and the standalone runner](https://hu
 
 ```bash
 python -m pip install "safetensors>=0.4"
-python package_hf.py --out runs/huggingface
+python -m chaingan.package_hf --out runs/huggingface
 ```
 
-This local export creates a [model card](../MODEL_CARD.md), the [author manuscript](../ChainGAN-ICPR2022.pdf), the MIT license, four SafeTensors files, a minimal inference runner, result CSVs and SHA-256 checksums. It compares the exported networks with the originals and makes no network requests. No Hub credentials are needed.
+This local export creates a [model card](MODEL_CARD.md), the [author manuscript](../ChainGAN-ICPR2022.pdf), the MIT license, four SafeTensors files, a minimal inference runner, result CSVs and SHA-256 checksums. It compares the exported networks with the originals and makes no network requests. No Hub credentials are needed.

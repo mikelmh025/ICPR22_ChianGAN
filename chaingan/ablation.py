@@ -6,9 +6,9 @@ from shutil import copyfile
 
 import torch
 
-from images import device_for, files, read, tensor
+from chaingan.images import device_for, files, read, tensor
 import train
-import tune
+from chaingan import tune
 
 RATES = (4, 2)
 EPOCHS = (5, 10, 15, 20)

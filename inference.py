@@ -6,9 +6,9 @@ from pathlib import Path
 
 import torch
 
-from denoise import denoise
-from images import device_for, files, read, tensor, to_rgb
-from model import Generator
+from chaingan.denoise import denoise
+from chaingan.images import device_for, files, read, tensor, to_rgb
+from chaingan.model import Generator
 
 
 def load_model(checkpoint, device):

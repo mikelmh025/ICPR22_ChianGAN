@@ -12,10 +12,10 @@ import torch
 from PIL import Image
 
 from benchmark import evaluate, match, metrics, paper_subset
-from images import files
+from chaingan.images import files
 from inference import load_model, run
-from model import ChainGAN, Generator, adversarial, brightness, discriminator, discriminator_loss
-from sight import ReplayPool
+from chaingan.model import ChainGAN, Generator, adversarial, brightness, discriminator, discriminator_loss
+from chaingan.sight import ReplayPool
 from train import parse_args, train
 
 

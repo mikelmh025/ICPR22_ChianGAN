@@ -10,7 +10,7 @@ import torch
 
 from inference import load_model
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def export(checkpoint, destination):
@@ -33,10 +33,11 @@ def build(out):
     with TemporaryDirectory(dir=out.parent) as temp:
         stage = Path(temp) / "model"
         stage.mkdir()
-        for name in ("model.py", "images.py", "inference.py", "denoise.py",
-                     "LICENSE", "ChainGAN-ICPR2022.pdf"):
+        (stage / "chaingan").mkdir()
+        for name in ("chaingan/__init__.py", "chaingan/model.py", "chaingan/images.py",
+                     "chaingan/denoise.py", "inference.py", "LICENSE", "ChainGAN-ICPR2022.pdf"):
             copyfile(ROOT / name, stage / name)
-        copyfile(ROOT / "MODEL_CARD.md", stage / "README.md")
+        copyfile(ROOT / "docs/MODEL_CARD.md", stage / "README.md")
         (stage / "requirements.txt").write_text("torch>=2.3\nPillow>=10\nnumpy>=1.24\nsafetensors>=0.4\n")
         for key, filename in [("refined", "model"), ("sight", "unpaired"),
                               ("single-base", "single-base"), ("single-refined", "single-refined")]:

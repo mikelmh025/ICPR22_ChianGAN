@@ -28,7 +28,7 @@ The two-stage refined model had higher PSNR on 16 of 26 real images and 15 of 26
 
 ## Cost of the forward generators
 
-One NVIDIA RTX 6000 Ada, PyTorch 2.3.0, batch 1, FP32 tensors, 10 warmups and 50 timed calls per resolution. Each call ends with device synchronization. Inputs are already resident on the GPU. Excludes I/O, transfers and RGB conversion. Memory is peak allocated PyTorch memory including the model and input. GMAC counts convolution multiply-accumulates only. [Full timings](speed.csv).
+One NVIDIA RTX 6000 Ada, PyTorch 2.3.0, batch 1, FP32 tensors, 10 warmups and 50 timed calls per resolution. Each call ends with device synchronization. Inputs are already resident on the GPU. Excludes I/O, transfers and RGB conversion. Memory is peak allocated PyTorch memory including the model and input. GMAC counts convolution multiply-accumulates only. [Full timings](../../results/ablation/speed.csv).
 
 | Input | Single median | Two-stage median | Single GMAC | Two-stage GMAC |
 | --- | ---: | ---: | ---: | ---: |
@@ -41,12 +41,12 @@ One NVIDIA RTX 6000 Ada, PyTorch 2.3.0, batch 1, FP32 tensors, 10 warmups and 50
 From the repository root with [LOL-v1 training data](../../README.md#train), use a fresh output directory. The commands below keep the bundled weights intact.
 
 ```bash
-python tune.py fetch
-python ablation.py base
-python ablation.py pick
-python ablation.py refine
-python ablation.py compare
-python speed.py weights/single-refined.pt weights/refined.pt
+python -m chaingan.tune fetch
+python -m chaingan.ablation base
+python -m chaingan.ablation pick
+python -m chaingan.ablation refine
+python -m chaingan.ablation compare
+python -m chaingan.speed weights/single-refined.pt weights/refined.pt
 ```
 
 The first four ablation commands populate `runs/single`. The comparison evaluates both new single-stage checkpoints and the bundled two-stage weights. To repeat the two-stage search, see [base training](../sweep.md) and [refinement](../refinement/README.md).

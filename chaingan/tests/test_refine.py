@@ -7,9 +7,9 @@ import numpy as np
 import torch
 
 from inference import load_model
-from model import Generator
-import refine
-from tune import GRID, pairs, rank
+from chaingan.model import Generator
+from chaingan import refine
+from chaingan.tune import GRID, pairs, rank
 
 
 class RefinementTests(unittest.TestCase):

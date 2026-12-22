@@ -20,7 +20,7 @@ The refined model scores better on average on these paired images. It also produ
 - Training uses the 485 normal and 485 dark images in LOL-v1 our485. Each normal crop supplies a synthetic input and clean target. Each independently sampled dark crop supplies an input for the frozen base model and the trainable copy. The algorithm never uses a real low-to-normal correspondence in gradient updates.
 - For RGB values in [0, 1], we draw a per-image exponent from [1.4, 3.2] and gain from [0.18, 0.9]. To the resulting intensity x we add Gaussian noise with variance a x + b², where a is uniform on [0.0001, 0.003] and b on [0.002, 0.022]. Clip and round to 8 bits. This approximates low exposures.
 - The objective is L1 reconstruction on synthetic inputs plus a weighted L1 difference from the frozen model on real dark inputs. The latter limits changes to the original enhancement. No discriminator updates occur during this phase.
-- Selection uses 32 real and 32 synthetic pairs from [LOL-v2 Train](https://huggingface.co/datasets/apeanut/data4LLIE/tree/73482cc0cd72f391b265e25e7334fd4acfc69405). A further 26 pairs per source were reserved for verification. The [manifest](../../manifests/tuning.csv) fixes the split. All 689 real and 72 shuffled synthetic candidate pairs were considered. For each source we greedily excluded pairs with correlation ≥ 0.97 on either side against prior accepted examples, LOL-v1 our485 or the three paired benchmark splits. We compared matching domains using centered 48 × 48 grayscale thumbnails. This [similarity check](similarity.txt) cannot guarantee different scenes.
+- Selection uses 32 real and 32 synthetic pairs from [LOL-v2 Train](https://huggingface.co/datasets/apeanut/data4LLIE/tree/73482cc0cd72f391b265e25e7334fd4acfc69405). A further 26 pairs per source were reserved for verification. The [manifest](../../chaingan/manifests/tuning.csv) fixes the split. All 689 real and 72 shuffled synthetic candidate pairs were considered. For each source we greedily excluded pairs with correlation ≥ 0.97 on either side against prior accepted examples, LOL-v1 our485 or the three paired benchmark splits. We compared matching domains using centered 48 × 48 grayscale thumbnails. This [similarity check](similarity.txt) cannot guarantee different scenes.
 
 ## Hyperparameters
 
@@ -45,22 +45,22 @@ All runs used Adam (0.9, 0.999), batch size 4, random horizontal flips, cosine d
 Run from the repository root after installing the [base dependencies](../../requirements.txt). For verification only, the bundled checkpoints and the custom evaluation images suffice.
 
 ```bash
-python tune.py fetch
-python tune.py verify
+python -m chaingan.tune fetch
+python -m chaingan.tune verify
 ```
 
 With [LOL-v1 training data](../../README.md#train), reproduce the selected recipe in one run and score the resulting checkpoint.
 
 ```bash
-python refine.py --lr 0.0001 --anchor 0.5 --size 256 --epochs 5 --out runs/refine
-python tune.py verify --checkpoint runs/refine/raw-05.pt --out runs/refine
+python -m chaingan.refine --lr 0.0001 --anchor 0.5 --size 256 --epochs 5 --out runs/refine
+python -m chaingan.tune verify --checkpoint runs/refine/raw-05.pt --out runs/refine
 ```
 
 To repeat the whole search in a fresh directory, run the following commands. Compare the selected snapshot to the base using the printed path under `runs/tuning`. Use a different `--out` if you already have snapshots.
 
 ```bash
-python tune.py train
-python tune.py select
+python -m chaingan.tune train
+python -m chaingan.tune select
 ```
 
 Selection runs inference in batches of two. Holdout verification and model zoo scoring use one image at a time. These commands write results locally and leave bundled weights unchanged.

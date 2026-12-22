@@ -9,11 +9,11 @@ import numpy as np
 from PIL import Image
 import torch
 
-from fetch import entries
-from denoise import denoise
-from overlap import fingerprint, stratify
-from peers import asset, peer
-from zoo import parse, real_keys, run
+from chaingan.fetch import entries
+from chaingan.denoise import denoise
+from chaingan.overlap import fingerprint, stratify
+from chaingan.peers import asset, peer
+from chaingan.zoo import parse, real_keys, run
 
 
 class ModelZooTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class ModelZooTests(unittest.TestCase):
         self.assertNotIn("/*ITEMS*/[]", (self.root / "report/index.html").read_text())
 
     def test_lpips_report_and_gallery(self):
-        with patch("zoo.lpips_alex", return_value=lambda im, ref: 0.12345) as scorer:
+        with patch("chaingan.zoo.lpips_alex", return_value=lambda im, ref: 0.12345) as scorer:
             with self.assertRaisesRegex(ValueError, "paired"):
                 self.invoke("--models", "input", "--lpips")
             self.invoke("--reference", str(self.root / "gt"), "--models", "gamma4",
@@ -63,11 +63,11 @@ class ModelZooTests(unittest.TestCase):
 
     @unittest.skipUnless(find_spec("safetensors"), "optional safetensors dependency")
     def test_cidnet_padding(self):
-        from cidnet import CIDNet
+        from chaingan.cidnet import CIDNet
         from safetensors.torch import save_file
         path = self.root / "random.safetensors"
         save_file(CIDNet().state_dict(), str(path))
-        with patch("peers.asset", return_value=path):
+        with patch("chaingan.peers.asset", return_value=path):
             predict = peer("cidnet", "cpu", self.root)
         odd = self.rgb.crop((0, 0, 45, 31))
         self.assertEqual(predict(odd).size, odd.size)
@@ -86,7 +86,7 @@ class ModelZooTests(unittest.TestCase):
         torch.testing.assert_close(clean[1:], denoise(noise))
 
     def test_unpaired_and_save_only(self):
-        with patch("zoo.brisque", return_value=lambda im: 12.5) as scorer:
+        with patch("chaingan.zoo.brisque", return_value=lambda im: 12.5) as scorer:
             self.invoke("--models", "input", "--max-edge", "24", "--only-save")
             scorer.assert_not_called()
             with Image.open(self.root / "report/custom/input/nested/a #1.png") as im:

@@ -1,4 +1,4 @@
-"""Inference adapters and optional BRISQUE scorer. See ZOO.md for sources and terms."""
+"""Inference adapters and optional BRISQUE scorer. See docs/ZOO.md for sources and terms."""
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -93,7 +93,7 @@ def zero_dce(device, cache):
 
 
 def cidnet(device, cache):
-    from cidnet import CIDNet
+    from chaingan.cidnet import CIDNet
     try:
         from safetensors.torch import load_file
     except ImportError as exc:

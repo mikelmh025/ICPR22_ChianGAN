@@ -5,10 +5,10 @@ from pathlib import Path
 
 import torch
 
-from denoise import denoise
-from images import device_for
+from chaingan.denoise import denoise
+from chaingan.images import device_for
 from inference import load_model
-from tune import load_pairs
+from chaingan.tune import load_pairs
 
 
 @torch.inference_mode()

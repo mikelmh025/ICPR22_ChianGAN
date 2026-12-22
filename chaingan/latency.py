@@ -8,8 +8,8 @@ import time
 import numpy as np
 import torch
 
-from images import device_for, read
-from zoo import MODELS, build, dataset
+from chaingan.images import device_for, read
+from chaingan.zoo import MODELS, build, dataset
 
 
 def run(args):

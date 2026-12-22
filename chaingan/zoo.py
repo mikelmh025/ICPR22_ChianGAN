@@ -13,14 +13,14 @@ from skimage.exposure import equalize_adapthist
 import torch
 
 from benchmark import match, metrics
-from fetch import SPLITS, entries
-from images import device_for, files, read
+from chaingan.fetch import SPLITS, entries
+from chaingan.images import device_for, files, read
 from inference import enhance, load_model
-from peers import brisque, peer
-from perceptual import lpips_alex
-from tune import pairs
+from chaingan.peers import brisque, peer
+from chaingan.perceptual import lpips_alex
+from chaingan.tune import pairs
 
-WEIGHTS = Path(__file__).resolve().parent / "weights"
+WEIGHTS = Path(__file__).resolve().parent.parent / "weights"
 HOLDOUTS = {"holdout-real": "real", "holdout-synthetic": "synthetic"}
 MODELS = {
     "refined": "ChainGAN, fine-tuned for restoration (default)",
@@ -97,7 +97,7 @@ def dataset(args, split):
             key = a.stem
             low[key], gt[key] = args.root / "tuning" / a, args.root / "tuning" / b
             if not low[key].is_file() or not gt[key].is_file():
-                raise FileNotFoundError(f"Missing holdout pair {key}. Run python tune.py fetch first.")
+                raise FileNotFoundError(f"Missing holdout pair {key}. Run python -m chaingan.tune fetch first.")
         return low, gt
     low, gt = SPLITS[split]
     dark = files(args.root / low)
@@ -127,7 +127,7 @@ def summarize(rows, edge):
                       "Training overlap for external models has not been screened.", ""]
         if split == "real":
             lines += ["**Overlap warning** · 91 of these 100 pairs share at least one image with "
-                      "LOL-v1 our485 in the pinned mirrors. Check your training split with overlap.py.", ""]
+                      "LOL-v1 our485 in the pinned mirrors. Check your training split with python -m chaingan.overlap.", ""]
         paired = "psnr" in block[0]
         keys = ("psnr", "ssim", "mse") if paired else ("brisque", "mean_rgb")
         header = "PSNR ↑ | SSIM ↑ | MSE ↓" if paired else "BRISQUE ↓ | Mean RGB"

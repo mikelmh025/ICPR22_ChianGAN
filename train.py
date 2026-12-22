@@ -8,9 +8,9 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-import sight
-from images import device_for, files, read, tensor
-from model import ChainGAN, discriminator, discriminator_loss
+from chaingan import sight
+from chaingan.images import device_for, files, read, tensor
+from chaingan.model import ChainGAN, discriminator, discriminator_loss
 
 
 class Unpaired(Dataset):

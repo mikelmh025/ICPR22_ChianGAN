@@ -1,6 +1,6 @@
 # ChainGAN experiments
 
-[Quick start](../README.md) · [Training](../docs/training.md) · [Evaluation protocol](../ZOO.md)
+[Quick start](../README.md) · [Training](../docs/training.md) · [Evaluation protocol](../docs/ZOO.md)
 
 ## Compare available models
 
@@ -10,7 +10,7 @@
 | LIME, DICM, MEF, NPE and VV | 232 | [BRISQUE and brightness](unpaired/report.md) | [Scores](unpaired/scores.csv) |
 | Custom real and synthetic holdouts | 52 pairs | [Paired metrics](holdout/report.md) | [Scores](holdout/scores.csv) |
 
-LOL-v1 eval15 was used for model selection. The [overlap audit](overlap.txt) found 91 of 100 real LOL-v2 pairs with an exact image match to LOL-v1 training in the pinned mirrors. Read the [separate group means](paired/strata.csv) before interpreting these scores. The holdouts come from LOL-v2 Train.
+LOL-v1 eval15 was used for model selection. The [overlap audit](../results/overlap.txt) found 91 of 100 real LOL-v2 pairs with an exact image match to LOL-v1 training in the pinned mirrors. Read the [separate group means](paired/strata.csv) before interpreting these scores. The holdouts come from LOL-v2 Train.
 
 ## Inspect the reconstruction
 
@@ -19,7 +19,7 @@ LOL-v1 eval15 was used for model selection. The [overlap audit](overlap.txt) fou
 3. [One stage versus two](ablation/README.md) compares quality and network speed at the same search budget.
 4. [Adaptive denoising](denoise/README.md) evaluates an optional inference step on the same checkpoints.
 
-The [600 × 400 timings](latency.csv) include device transfers and RGB conversion. The [720p timings](ablation/speed.csv) measure the forward pass only.
+The [600 × 400 timings](../results/latency.csv) include device transfers and RGB conversion. The [720p timings](../results/ablation/speed.csv) measure the forward pass only.
 
 ## Compare with the paper
 

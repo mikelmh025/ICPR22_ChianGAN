@@ -3,7 +3,7 @@ import math
 
 import torch
 
-from images import tensor
+from chaingan.images import tensor
 
 
 def lpips_alex(device):

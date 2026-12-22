@@ -90,4 +90,4 @@ Mean RGB (0–255) describes exposure.
 | refined-denoise | 24 | 21.90 | 109.65 |
 | single-refined | 24 | 25.23 | 105.27 |
 
-[All image scores](scores.csv) · [Methods and data](../../ZOO.md)
+[All image scores](scores.csv) · [Methods and data](../../docs/ZOO.md)

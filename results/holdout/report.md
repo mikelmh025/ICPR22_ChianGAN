@@ -44,4 +44,4 @@ Custom ChainGAN holdout from the LOL-v2 training folders. Training overlap for e
 | chain10 | 26 | 13.02 | 0.5758 | 3906.30 | 0.4580 |
 | input | 26 | 12.36 | 0.5319 | 5775.69 | 0.3294 |
 
-[All image scores](scores.csv) · [Methods and data](../../ZOO.md)
+[All image scores](scores.csv) · [Methods and data](../../docs/ZOO.md)

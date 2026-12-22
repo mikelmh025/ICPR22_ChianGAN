@@ -7,7 +7,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset
 
-from images import device_for, files, read, tensor
+from chaingan.images import device_for, files, read, tensor
 from inference import load_model
 
 

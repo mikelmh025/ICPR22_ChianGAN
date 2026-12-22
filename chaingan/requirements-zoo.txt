@@ -1,4 +1,4 @@
--r requirements.txt
+-r ../requirements.txt
 safetensors>=0.4
 torchvision>=0.18
 lpips==0.1.4

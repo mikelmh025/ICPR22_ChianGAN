@@ -1,6 +1,6 @@
 # Reproducing the ICPR 2022 paper
 
-[ChainGAN](../README.md) · [Model zoo](../ZOO.md) · [Results](../results/README.md)
+[ChainGAN](../README.md) · [Model zoo](ZOO.md) · [Results](../results/README.md)
 
 This PyTorch reimplementation follows the paper and supports the residual connections in a recovered March 2020 PyTorch prototype. The original end-to-end training script, trained weights and exact mixed-dataset split remain unavailable. The base checkpoints were trained from scratch on LOL-v1. The default model adds a restoration fine-tuning stage using synthetically darkened normal images and independent dark photos.
 
@@ -50,11 +50,11 @@ We checked the archived scores for all 267 unique images. The per-image means fo
 
 If you have the original files, add `--paper-ids` to the benchmark command. It selects stems `low00043`–`low00046` and `low00053`–`low00315`, requires all 267 in every folder and ignores other stems. Arrange references and predictions under the same stems as their inputs. Filenames alone cannot verify image content or pairing.
 
-[Compare the eight published scenes locally](../viewer/index.html) or open the [online viewer](https://mikelmh025.github.io/Minghao-web-page/labs/chaingan/). These panels come from the paper. The benchmark reads original image files.
+[Compare the eight published scenes locally](../chaingan/viewer/index.html) or open the [online viewer](https://mikelmh025.github.io/Minghao-web-page/labs/chaingan/). These panels come from the paper. The benchmark reads original image files.
 
 ## Implementation notes
 
-- [model.py](../model.py) supports two interpretations of Table I. Let `b1`, `b3` and `b5` be the raw outputs of blocks 1, 3 and 5. Both paths feed `b3 + b1` into block 4. The default feeds `b5 + b3` into the final convolution. The recovered generator reassigns block 3 after addition and passes `b5 + (b3 + b1)` to the final convolution. Use `--cumulative-skip` for this version.
+- [model.py](../chaingan/model.py) supports two interpretations of Table I. Let `b1`, `b3` and `b5` be the raw outputs of blocks 1, 3 and 5. Both paths feed `b3 + b1` into block 4. The default feeds `b5 + b3` into the final convolution. The recovered generator reassigns block 3 after addition and passes `b5 + (b3 + b1)` to the final convolution. Use `--cumulative-skip` for this version.
 - The default discriminator uses Table I strides 2, 2, 2, 2, 1 for a 94 × 94 receptive field. Use `--patch70` for the 70 × 70 field in the text. The prototype's `--basic70` variant also applies LeakyReLU after the first convolution. The recovered file defines multiple discriminators. It does not identify the one used in the final paper.
 - We compared the cumulative generator and basic discriminator with the archived PyTorch classes using identical parameters and instance normalization. CPU outputs and input gradients matched exactly across three generator input shapes and two discriminator input shapes. This checks the network definitions only.
 - The four link cycles and two full cycles use L1. Each adversarial and link cycle term has weight 0.05. Each full cycle, full identity and brightness term has weight 0.1. Link identity applies only to Gdm and Gbm, each with weight 0.1.

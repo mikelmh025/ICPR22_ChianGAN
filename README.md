@@ -11,7 +11,7 @@
   <a href="ChainGAN-ICPR2022.pdf"><strong>Paper PDF</strong></a> &nbsp;·&nbsp;
   <a href="https://mikelmh025.github.io/Minghao-web-page/labs/chaingan/"><strong>Interactive Figure 2</strong></a> &nbsp;·&nbsp;
   <a href="https://huggingface.co/mikelmh025/ChainGAN"><strong>Hugging Face</strong></a> &nbsp;·&nbsp;
-  <a href="ZOO.md"><strong>Model zoo</strong></a> &nbsp;·&nbsp;
+  <a href="docs/ZOO.md"><strong>Model zoo</strong></a> &nbsp;·&nbsp;
   <a href="https://mikelmh025.github.io/Minghao-web-page/pub/">Publications</a>
 </p>
 
@@ -45,8 +45,8 @@ Select a different model with `--checkpoint weights/single-refined.pt`. Times ar
 ## Compare models
 
 ```bash
-python fetch.py lol
-python zoo.py --splits lol --models refined refined-denoise single-refined chain gamma4 --save --out runs/demo
+python -m chaingan.fetch lol
+python -m chaingan.zoo --splits lol --models refined refined-denoise single-refined chain gamma4 --save --out runs/demo
 ```
 
 Open `runs/demo/index.html` to drag a divider between outputs or compare against the reference. Each run also writes per-image scores and a Markdown report. For your own photos, use `--input photos` instead of `--splits lol` and `--only-save` instead of `--save`.
@@ -67,14 +67,14 @@ Mean PSNR in dB at native resolution. Higher is better. Each method uses one che
 
 > **Reading the scores.** We selected base checkpoints on LOL-v1 eval15. In the LOL-v2 real mirror, 91 pairs share at least one image with LOL-v1 training. See the [overlap audit](results/paired/strata.csv) and [52 custom holdout pairs](results/holdout/report.md). Training protocols differ across models.
 
-The [benchmark guide](ZOO.md) covers 12 methods and controls across eight evaluation sets, plus adapters for your own predictions. Browse [paired results](results/paired/report.md) for SSIM and LPIPS, [unpaired results](results/unpaired/report.md) for BRISQUE, or [all experiments](results/README.md) for per-image data.
+The [benchmark guide](docs/ZOO.md) covers 12 methods and controls across eight evaluation sets, plus adapters for your own predictions. Browse [paired results](results/paired/report.md) for SSIM and LPIPS, [unpaired results](results/unpaired/report.md) for BRISQUE, or [all experiments](results/README.md) for per-image data.
 
 ## Train
 
 The [training guide](docs/training.md) covers data preparation, the recovered April 2020 preset, checkpoint selection and resuming training. With LOL-v1 extracted to `LOLdataset/`, run this to fine-tune the bundled unpaired checkpoint.
 
 ```bash
-python refine.py --out runs/refine
+python -m chaingan.refine --out runs/refine
 python inference.py --checkpoint runs/refine/raw-05.pt --input photo.jpg --output runs/refined
 ```
 
@@ -83,7 +83,7 @@ python inference.py --checkpoint runs/refine/raw-05.pt --input photo.jpg --outpu
 | What could be recovered from the original experiments? | [Architecture and losses](docs/reproduction.md#implementation-notes) · [Paper results](docs/reproduction.md#published-results) |
 | How did we choose the default model? | [Base training](results/sweep.md) · [Nine fine-tuning runs](results/refinement/README.md) |
 | Does the second stage help? | [Quality and speed comparison](results/ablation/README.md) |
-| How do I reproduce the benchmarks? | [Model zoo](ZOO.md) · [Paper-style evaluator](docs/reproduction.md#paper-style-benchmark) |
+| How do I reproduce the benchmarks? | [Model zoo](docs/ZOO.md) · [Paper-style evaluator](docs/reproduction.md#paper-style-benchmark) |
 
 Run `python -m unittest -v` for offline checks. See [how to export SafeTensors](docs/training.md#offline-release-bundle) to rebuild the Hugging Face package.
 
@@ -102,4 +102,4 @@ Run `python -m unittest -v` for offline checks. See [how to export SafeTensors](
 
 ## License
 
-The [MIT license](LICENSE) covers the original ChainGAN code in this repository and the checkpoints trained for this reconstruction. The paper, its figures and the datasets are excluded. Third-party code and model weights retain their own terms. See [HVI-CIDNet](cidnet/LICENSE), [SCI](notices/SCI.txt) and the [model zoo](ZOO.md) for attribution and restrictions, including Zero-DCE’s non-commercial terms.
+The [MIT license](LICENSE) covers the original ChainGAN code in this repository and the checkpoints trained for this reconstruction. The paper, its figures and the datasets are excluded. Third-party code and model weights retain their own terms. See [HVI-CIDNet](chaingan/cidnet/LICENSE), [SCI](chaingan/notices/SCI.txt) and the [model zoo](docs/ZOO.md) for attribution and restrictions, including Zero-DCE’s non-commercial terms.
