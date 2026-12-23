@@ -9,8 +9,10 @@
 
 <p align="center">
   <a href="ChainGAN-ICPR2022.pdf"><strong>Paper PDF</strong></a> &nbsp;·&nbsp;
+  <a href="https://arxiv.org/abs/2612.36108"><strong>arXiv</strong></a> &nbsp;·&nbsp;
+  <a href="https://huggingface.co/papers/2612.36108"><strong>Hugging Face Papers</strong></a><br>
   <a href="https://mikelmh025.github.io/Minghao-web-page/labs/chaingan/"><strong>Interactive Figure 2</strong></a> &nbsp;·&nbsp;
-  <a href="https://huggingface.co/mikelmh025/ChainGAN"><strong>Hugging Face</strong></a> &nbsp;·&nbsp;
+  <a href="https://huggingface.co/mikelmh025/ChainGAN"><strong>Model weights</strong></a> &nbsp;·&nbsp;
   <a href="docs/ZOO.md"><strong>Model zoo</strong></a> &nbsp;·&nbsp;
   <a href="https://mikelmh025.github.io/Minghao-web-page/pub/">Publications</a>
 </p>

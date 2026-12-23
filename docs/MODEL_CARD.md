@@ -13,7 +13,7 @@ tags:
 
 A compact PyTorch reconstruction of [Low-light Image Enhancement Using Chain-consistent Adversarial Networks](https://doi.org/10.1109/ICPR56361.2022.9956704), by Minghao Liu, Jiahao Luo, Xiaohan Zhang, Yang Liu and James Davis, ICPR 2022. See the [research repository](https://github.com/mikelmh025/ICPR22_ChianGAN) for the manuscript, architecture caveats and training code.
 
-[Author manuscript (PDF)](ChainGAN-ICPR2022.pdf) · [Training and benchmarks](https://github.com/mikelmh025/ICPR22_ChianGAN) · [Interactive Figure 2](https://mikelmh025.github.io/Minghao-web-page/labs/chaingan/)
+[arXiv:2612.36108](https://arxiv.org/abs/2612.36108) · [Hugging Face Papers](https://huggingface.co/papers/2612.36108) · [Author manuscript (PDF)](ChainGAN-ICPR2022.pdf) · [Training and benchmarks](https://github.com/mikelmh025/ICPR22_ChianGAN) · [Interactive Figure 2](https://mikelmh025.github.io/Minghao-web-page/labs/chaingan/)
 
 ## Choose a checkpoint
 
